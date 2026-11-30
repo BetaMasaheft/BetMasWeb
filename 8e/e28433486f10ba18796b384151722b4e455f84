@@ -1,0 +1,35 @@
+modules/batchExpand.xqm
+  s_6e00cd0a4b2b67::t_b6c953b2ceb542 25-27
+  s_6e00cd0a4b2b67::t_76bddf3e87391d 19,29
+test/xqs/ts-expand-enrich-flags.xqm
+  s_6e00cd0a4b2b67::t_9274a4afb77b30 4,11-13,15-16
+  s_6e00cd0a4b2b67::t_a077482c9f4719 116-128
+  s_6e00cd0a4b2b67::t_74ef05da6da99c 5-6
+  s_6e00cd0a4b2b67::t_3f24d4d25c8072 102
+test/xqs/ts-viewitem-namedentity.xqm
+  s_6e00cd0a4b2b67::t_358db1c64dce05 64-66
+modules/expand.xqm
+  s_6e00cd0a4b2b67::t_72333e84f789c1 63
+  s_6e00cd0a4b2b67::t_0d0f50d563aa05 1141-1144
+  s_6e00cd0a4b2b67::t_7621adae1e8488 1158-1162
+  s_6e00cd0a4b2b67::t_af5e9f2da71f42 41-46,51-61
+modules/makeExpand.xql
+  s_6e00cd0a4b2b67::t_082fe01523d3cb 15-17,21
+  s_6e00cd0a4b2b67::t_0060764a2c405b 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8ee28433486f10ba18796b384151722b4e455f84",
+  "prompts": {},
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "default"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
