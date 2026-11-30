@@ -5,17 +5,20 @@ xquery version "3.1" encoding "UTF-8";
  : GET|POST …/modules/makeExpand.xql?collection=/db/apps/BetMasData/works/1-1000
  : GET|POST …/modules/makeExpand.xql?mode=unmirrored&collection=/db/apps/BetMasData/manuscripts
  : Optional ?enrich=bibl,titles — allowlist of enrichments to keep on
- : (absent → module defaults: bibl off, titles on; empty → both off).
- : See batchExpand:enrich-opts.
+ : (absent → module defaults: bibl off, titles off; empty → both off).
  :
  : Requires an authenticated non-guest principal who is DBA or in Editors.
  : For xst / util:eval without HTTP, call batchExpand:expandCollection or
  : batchExpand:expandUnmirrored directly (an unbound `external` variable
  : breaks REST ?collection= in eXist).
  :
+ : @see batchExpand:enrich-opts
+ : @see batchExpand:expandCollection
+ : @see batchExpand:expandUnmirrored
  : @see https://github.com/BetaMasaheft/expanded/issues/11
  : @see https://github.com/BetaMasaheft/expanded/issues/40
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/312
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
  :)
 declare namespace output = "http://www.w3.org/2010/xslt-xquery-serialization";
 
