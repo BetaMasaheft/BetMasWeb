@@ -1674,13 +1674,16 @@ declare %private function viewItem:namedEntityPersonNoLink($entity) {
  : `$entity/node()` while already inside namedEntityPlace StackOverflows on
  : in-document nodes (eXist re-entrant `$entity/node()` includes self), and
  : nested `<a>` would be invalid HTML anyway.
+ : Inline children use `except` rather than `node()[not(self::…)]`: on empty
+ : persistent placeNames (ref only, no text — common once enrich-titles is off)
+ : the filter form throws "cannot convert xs:boolean('true') to a node set".
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/273
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/323
  :)
 declare function viewItem:namedEntityPlace($entity) {
 	let $nested := $entity/(t:country | t:region | t:settlement | t:placeName)
-	let $inline := $entity/node()[not(self::t:note)][not(self::t:certainty)][not(
-		self::t:country | self::t:region | self::t:settlement | self::t:placeName
-	)]
+	let $inline := $entity/node() except
+		$entity/(t:note | t:certainty | t:country | t:region | t:settlement | t:placeName)
 	return (
 		if ($entity/@type and not($entity/ancestor::t:div[@type = "edition"])) then
 			concat($entity/@type, ": ")
