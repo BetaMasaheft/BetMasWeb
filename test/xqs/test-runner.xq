@@ -19,6 +19,7 @@ import module namespace tsdtsprev = "https://www.betamasaheft.uni-hamburg.de/Bet
 import module namespace tsdtsregex = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/ts-dtslib-regexid" at "ts-dtslib-regexid.xqm";
 import module namespace tsdtscedlink = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/ts-dtsclient-editionlink" at "ts-dtsclient-editionlink.xqm";
 import module namespace tsdtscexp = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/ts-dtsclient-expanded-tei" at "ts-dtsclient-expanded-tei.xqm";
+import module namespace tsdtsroff = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/ts-dts-titles-off" at "ts-dts-titles-off.xqm";
 import module namespace tsidcorners = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/ts-id-lookup-corners" at "ts-id-lookup-corners.xqm";
 import module namespace tsresttei = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/ts-restitem-tei-by-id" at "ts-restitem-tei-by-id.xqm";
 import module namespace tsrefs = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/ts-refs" at "ts-refs.xqm";
@@ -94,6 +95,7 @@ test:suite(
 		inspect:module-functions(xs:anyURI("ts-dtslib-regexid.xqm")),
 		inspect:module-functions(xs:anyURI("ts-dtsclient-editionlink.xqm")),
 		inspect:module-functions(xs:anyURI("ts-dtsclient-expanded-tei.xqm")),
+		inspect:module-functions(xs:anyURI("ts-dts-titles-off.xqm")),
 		inspect:module-functions(xs:anyURI("ts-id-lookup-corners.xqm")),
 		inspect:module-functions(xs:anyURI("ts-restitem-tei-by-id.xqm")),
 		inspect:module-functions(xs:anyURI("ts-refs.xqm")),
