@@ -1640,6 +1640,10 @@ declare %private function viewItem:namedEntityPerson($entity) {
 viewItem:TEI2HTML($entity/t:note) :) )
 };
 
+(:~
+ : Same empty-persistent except rule as namedEntityPlace (#323):
+ : `node()[not(self::…)]` throws boolean-to-node-set on ref-only elems.
+ :)
 declare %private function viewItem:namedEntityPersonNoLink($entity) {
 	(
 		<span
@@ -1647,7 +1651,7 @@ declare %private function viewItem:namedEntityPersonNoLink($entity) {
 			class="persName"
 			property="http://purl.org/dc/elements/1.1/relation"
 			resource="{ viewItem:reflink($entity/@ref) }"
-		>{ viewItem:TEI2HTML($entity/node()[not(self::t:note)]) }</span>,
+		>{ viewItem:TEI2HTML($entity/node() except $entity/t:note) }</span>,
 		if ($entity/@role) then
 			string($entity/@role)
 		else (
@@ -4744,10 +4748,12 @@ declare %templates:wrap function viewItem:personSidebarNamesList($node as node()
 			}
 			{ viewItem:TEI2HTML($name/t:roleName) }
 			{
-				if ($name/@ref) then
-					<a href="{ @ref }" target="_blank">{ viewItem:TEI2HTML($name/node()[not(self::t:roleName)]) }</a>
+				(: except — not node()[not(self::…)]: empty persistent persNames (#323) :)
+				let $inline := $name/node() except $name/t:roleName
+				return if ($name/@ref) then
+					<a href="{ $name/@ref }" target="_blank">{ viewItem:TEI2HTML($inline) }</a>
 				else (
-					viewItem:TEI2HTML($name/node()[not(self::t:roleName)]), " "
+					viewItem:TEI2HTML($inline), " "
 				)
 			}
 			{ viewItem:sup($name) }
