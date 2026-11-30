@@ -1585,9 +1585,64 @@ declare %private function viewItem:lefthand($entity) {
 	</span>
 };
 
+(:~
+ : HTML/text for a named-entity fragment: in-document nodes when they carry
+ : non-whitespace text, otherwise catalog resolution of the entity ref attribute.
+ :
+ : Existential text check avoids `string-join` of the whole fragment on the
+ : common enrich-on path; catalog is only hit when the fragment is empty.
+ :
+ : @param $entity TEI element with optional ref attribute (title, persName, placeName, …)
+ : @param $nodes nodes to render when non-empty (caller selects children)
+ : @return `viewItem:TEI2HTML` of `$nodes`, or `catalog:label`, or empty
+ : @see catalog:label
+ : @see viewItem:TEI2HTML
+ : @see viewItem:entity-catalog-label
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
+ :)
+declare %private function viewItem:entity-display($entity as element(), $nodes as node()*) as item()* {
+	if ($nodes/descendant-or-self::text()[normalize-space(.)]) then
+		viewItem:TEI2HTML($nodes)
+	else
+		viewItem:entity-catalog-label($entity)
+};
+
+(:~
+ : Catalog label for the entity ref attribute, or empty when ref/id is missing.
+ :
+ : @param $entity TEI element with optional ref attribute
+ : @return catalog label items, or empty
+ : @see catalog:label
+ : @see viewItem:URI2ID
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
+ :)
+declare %private function viewItem:entity-catalog-label($entity as element()) as item()* {
+	let $id := viewItem:URI2ID($entity/@ref)
+	return if ($id) then
+		catalog:label($id, $viewItem:catalog-backend)
+	else (
+	)
+};
+
+(:~
+ : Plain-string label: baked text first, else catalog for the ref attribute.
+ :
+ : @param $entity TEI element with optional ref attribute and/or text
+ : @return normalized label string (may be empty)
+ : @see viewItem:entity-catalog-label
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
+ :)
+declare %private function viewItem:entity-label-string($entity as element()) as xs:string {
+	let $baked := normalize-space(string-join($entity//text()))
+	return if ($baked) then
+		$baked
+	else
+		normalize-space(string-join(viewItem:entity-catalog-label($entity)))
+};
+
 declare %private function viewItem:namedEntityTitle($entity) {
 	if ((count($entity/ancestor::t:msItem) gt 2) and (count($entity/ancestor::t:TEI//t:msItem) gt 100)) then (
-		string-join($entity//text()),
+		viewItem:entity-label-string($entity),
 		if (matches($entity/@ref, "LIT")) then
 			<a xmlns="http://www.w3.org/1999/xhtml" href="{ $config:appUrl }/{ viewItem:URI2ID($entity/@ref) }">({
 					viewItem:cae($entity)
@@ -1596,7 +1651,7 @@ declare %private function viewItem:namedEntityTitle($entity) {
 		)
 	) else (
 		<a xmlns="http://www.w3.org/1999/xhtml" href="{ $config:appUrl }/{ viewItem:URI2ID($entity/@ref) }" target="_blank">
-			{ viewItem:TEI2HTML($entity/node()) }
+			{ viewItem:entity-display($entity, $entity/node()) }
 		</a>,
 		if (matches($entity/@ref, "LIT")) then (
 			" (" || viewItem:cae($entity) || ")"
@@ -1606,8 +1661,9 @@ declare %private function viewItem:namedEntityTitle($entity) {
 };
 
 declare %private function viewItem:namedEntityTitleNoLink($entity) {
-	(
-		concat(substring(string-join($entity//text()), 1, 30), "..."),
+	let $text := viewItem:entity-label-string($entity)
+	return (
+		concat(substring($text, 1, 30), "..."),
 		(" (" || viewItem:cae($entity) || ")"),
 		" ",
 		if ($entity/@evidence) then
@@ -1627,7 +1683,7 @@ declare %private function viewItem:namedEntityPerson($entity) {
 	(
 		if ($entity/@ref) then
 			<a xmlns="http://www.w3.org/1999/xhtml" href="{ viewItem:reflink($entity/@ref) }">
-				{ viewItem:TEI2HTML($entity/node()) }
+				{ viewItem:entity-display($entity, $entity/node()) }
 			</a>
 		else
 			viewItem:TEI2HTML($entity/node()),
@@ -1651,7 +1707,7 @@ declare %private function viewItem:namedEntityPersonNoLink($entity) {
 			class="persName"
 			property="http://purl.org/dc/elements/1.1/relation"
 			resource="{ viewItem:reflink($entity/@ref) }"
-		>{ viewItem:TEI2HTML($entity/node() except $entity/t:note) }</span>,
+		>{ viewItem:entity-display($entity, $entity/node() except $entity/t:note) }</span>,
 		if ($entity/@role) then
 			string($entity/@role)
 		else (
@@ -1694,12 +1750,7 @@ declare function viewItem:namedEntityPlace($entity) {
 		else (
 		),
 		<a xmlns="http://www.w3.org/1999/xhtml" href="{ viewItem:reflink($entity/@ref) }">
-			{
-				if (exists($inline)) then
-					viewItem:TEI2HTML($inline)
-				else (
-				)
-			}
+			{ viewItem:entity-display($entity, $inline) }
 		</a>,
 		if (exists($nested)) then (
 			" ", viewItem:TEI2HTML($nested)
