@@ -1,0 +1,21 @@
+about.html
+  s_6e00cd0a4b2b67::t_a40839708a3203 90-99,211-214,222-226,234-237
+index.html
+  s_6e00cd0a4b2b67::t_37948fddfc35aa 509-514,522-526,534-537
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "61614668fbc49b80492382fc368c0b3f65beb7d9",
+  "prompts": {},
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "unknown"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
