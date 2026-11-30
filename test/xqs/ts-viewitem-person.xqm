@@ -16,8 +16,12 @@ module namespace tsviperson = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb
 
 declare namespace test = "http://exist-db.org/xquery/xqsuite";
 declare namespace t = "http://www.tei-c.org/ns/1.0";
+declare namespace xmldb = "http://exist-db.org/xquery/xmldb";
 
 import module namespace viewItem = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/viewItem" at "../../modules/viewItem.xqm";
+
+(: Persistent empty persName — in-memory constructors do not reproduce #323. :)
+declare variable $tsviperson:empty-pn-col := "/db/apps/BetMasWeb/test/_emptyPersName";
 
 declare %private function tsviperson:doc($id as xs:string) as element()? {
 	collection("/db/apps/expanded/persons")//t:TEI[@xml:id = $id]
@@ -123,4 +127,46 @@ function tsviperson:renders-attestations-button() {
 
 declare %test:assertXPath("contains($result, 'class=&quot;w3-hide&quot;')") function tsviperson:renders-resp-section() {
 	tsviperson:render(tsviperson:doc("PRS8278SablaWa"))
+};
+
+(:~
+ : Empty persistent persName in the person sidebar used to throw
+ : boolean-to-node-set on `$name/node()[not(self::t:roleName)]`.
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/323
+ :)
+declare %test:setUp function tsviperson:empty-pn-setUp() {
+	if (xmldb:collection-available($tsviperson:empty-pn-col)) then
+		xmldb:remove($tsviperson:empty-pn-col)
+	else (
+	),
+	xmldb:create-collection("/db/apps/BetMasWeb/test", "_emptyPersName"),
+	xmldb:store(
+		$tsviperson:empty-pn-col,
+		"empty-pers.xml",
+		<TEI xmlns="http://www.tei-c.org/ns/1.0" xml:id="PRSTESTempty">
+			<teiHeader>
+				<fileDesc>
+					<titleStmt><title>empty persName fixture</title></titleStmt>
+					<publicationStmt><p>test</p></publicationStmt>
+					<sourceDesc>
+						<listPerson><person><persName ref="https://betamasaheft.eu/PRS0000Empty" /></person></listPerson>
+					</sourceDesc>
+				</fileDesc>
+			</teiHeader>
+			<text><body><div><p /></div></body></text>
+		</TEI>
+	)
+};
+
+declare %test:tearDown function tsviperson:empty-pn-tearDown() {
+	if (xmldb:collection-available($tsviperson:empty-pn-col)) then
+		xmldb:remove($tsviperson:empty-pn-col)
+	else (
+	)
+};
+
+declare %test:assertTrue function tsviperson:empty-persistent-persname-sidebar-without-boolean-error() {
+	let $item := collection($tsviperson:empty-pn-col)//t:TEI[@xml:id = "PRSTESTempty"]
+	let $html := <wrap>{ viewItem:personSidebarNamesList(<ul />, map {"item": $item}) }</wrap>
+	return exists($html//*:a)
 };

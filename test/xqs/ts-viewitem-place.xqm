@@ -26,8 +26,12 @@ module namespace tsviplace = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/
 
 declare namespace test = "http://exist-db.org/xquery/xqsuite";
 declare namespace t = "http://www.tei-c.org/ns/1.0";
+declare namespace xmldb = "http://exist-db.org/xquery/xmldb";
 
 import module namespace viewItem = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/viewItem" at "../../modules/viewItem.xqm";
+
+(: Persistent empty placeName fixture — in-memory constructors do not reproduce #323. :)
+declare variable $tsviplace:empty-pn-col := "/db/apps/BetMasWeb/test/_emptyPlaceName";
 
 declare %private function tsviplace:doc($id as xs:string, $collection as xs:string) as element()? {
 	collection("/db/apps/expanded/" || $collection)//t:TEI[@xml:id = $id]
@@ -139,4 +143,37 @@ declare %test:assertTrue function tsviplace:loc2380-corresp-namedentity-no-neste
 	let $pn := tsviplace:doc("LOC2380DabraS", "places")//t:place/t:placeName[@corresp][t:country]
 	let $html := <wrap>{ viewItem:namedEntityPlace($pn) }</wrap>
 	return exists($html//*:a) and empty($html//*:a/*:a)
+};
+
+(:~
+ : Empty persistent placeName (ref only) used to throw
+ : "cannot convert xs:boolean('true') to a node set" inside namedEntityPlace
+ : when filtering `$entity/node()[not(self::…)]`. Must use a stored node —
+ : constructed-in-memory empties do not hit the eXist bug.
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/323
+ :)
+declare %test:setUp function tsviplace:empty-pn-setUp() {
+	if (xmldb:collection-available($tsviplace:empty-pn-col)) then
+		xmldb:remove($tsviplace:empty-pn-col)
+	else (
+	),
+	xmldb:create-collection("/db/apps/BetMasWeb/test", "_emptyPlaceName"),
+	xmldb:store(
+		$tsviplace:empty-pn-col,
+		"empty-pn.xml",
+		<placeName xmlns="http://www.tei-c.org/ns/1.0" ref="https://betamasaheft.eu/INS0917RusMusEth" />
+	)
+};
+
+declare %test:tearDown function tsviplace:empty-pn-tearDown() {
+	if (xmldb:collection-available($tsviplace:empty-pn-col)) then
+		xmldb:remove($tsviplace:empty-pn-col)
+	else (
+	)
+};
+
+declare %test:assertTrue function tsviplace:empty-persistent-placename-renders-without-boolean-error() {
+	let $pn := collection($tsviplace:empty-pn-col)//t:placeName[@ref][empty(node())]
+	let $html := <wrap>{ viewItem:namedEntityPlace($pn) }</wrap>
+	return exists($html//*:a[contains(@href, "INS0917RusMusEth")])
 };

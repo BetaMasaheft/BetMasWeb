@@ -1640,6 +1640,10 @@ declare %private function viewItem:namedEntityPerson($entity) {
 viewItem:TEI2HTML($entity/t:note) :) )
 };
 
+(:~
+ : Same empty-persistent except rule as namedEntityPlace (#323):
+ : `node()[not(self::…)]` throws boolean-to-node-set on ref-only elems.
+ :)
 declare %private function viewItem:namedEntityPersonNoLink($entity) {
 	(
 		<span
@@ -1647,7 +1651,7 @@ declare %private function viewItem:namedEntityPersonNoLink($entity) {
 			class="persName"
 			property="http://purl.org/dc/elements/1.1/relation"
 			resource="{ viewItem:reflink($entity/@ref) }"
-		>{ viewItem:TEI2HTML($entity/node()[not(self::t:note)]) }</span>,
+		>{ viewItem:TEI2HTML($entity/node() except $entity/t:note) }</span>,
 		if ($entity/@role) then
 			string($entity/@role)
 		else (
@@ -1674,13 +1678,16 @@ declare %private function viewItem:namedEntityPersonNoLink($entity) {
  : `$entity/node()` while already inside namedEntityPlace StackOverflows on
  : in-document nodes (eXist re-entrant `$entity/node()` includes self), and
  : nested `<a>` would be invalid HTML anyway.
+ : Inline children use `except` rather than `node()[not(self::…)]`: on empty
+ : persistent placeNames (ref only, no text — common once enrich-titles is off)
+ : the filter form throws "cannot convert xs:boolean('true') to a node set".
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/273
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/323
  :)
 declare function viewItem:namedEntityPlace($entity) {
 	let $nested := $entity/(t:country | t:region | t:settlement | t:placeName)
-	let $inline := $entity/node()[not(self::t:note)][not(self::t:certainty)][not(
-		self::t:country | self::t:region | self::t:settlement | self::t:placeName
-	)]
+	let $inline := $entity/node() except
+		$entity/(t:note | t:certainty | t:country | t:region | t:settlement | t:placeName)
 	return (
 		if ($entity/@type and not($entity/ancestor::t:div[@type = "edition"])) then
 			concat($entity/@type, ": ")
@@ -4741,10 +4748,12 @@ declare %templates:wrap function viewItem:personSidebarNamesList($node as node()
 			}
 			{ viewItem:TEI2HTML($name/t:roleName) }
 			{
-				if ($name/@ref) then
-					<a href="{ @ref }" target="_blank">{ viewItem:TEI2HTML($name/node()[not(self::t:roleName)]) }</a>
+				(: except — not node()[not(self::…)]: empty persistent persNames (#323) :)
+				let $inline := $name/node() except $name/t:roleName
+				return if ($name/@ref) then
+					<a href="{ $name/@ref }" target="_blank">{ viewItem:TEI2HTML($inline) }</a>
 				else (
-					viewItem:TEI2HTML($name/node()[not(self::t:roleName)]), " "
+					viewItem:TEI2HTML($inline), " "
 				)
 			}
 			{ viewItem:sup($name) }
