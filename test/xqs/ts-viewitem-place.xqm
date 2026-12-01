@@ -146,11 +146,13 @@ declare %test:assertTrue function tsviplace:loc2380-corresp-namedentity-no-neste
 };
 
 (:~
- : Empty persistent placeName (ref only) used to throw
- : "cannot convert xs:boolean('true') to a node set" inside namedEntityPlace
- : when filtering `$entity/node()[not(self::…)]`. Must use a stored node —
- : constructed-in-memory empties do not hit the eXist bug.
+ : Empty persistent placeName (ref only): `except` avoids boolean-to-node-set
+ : (#323); `entity-display` must short-circuit `empty($nodes)` before any
+ : step or eXist NPEs (#322 regression). Stored node required — in-memory
+ : empties do not hit the hole. Fixture id may lack a catalog label; assert
+ : the link survives, not the label text.
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/323
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
  :)
 declare %test:setUp function tsviplace:empty-pn-setUp() {
 	if (xmldb:collection-available($tsviplace:empty-pn-col)) then
