@@ -1,0 +1,26 @@
+modules/viewItem.xqm
+  s_6e00cd0a4b2b67::t_c4684858b699dd 3227-3233,3241
+  s_6e00cd0a4b2b67::t_4eae7ebfbc5f48 809-816,828-830,851-858,871-873
+test/xqs/ts-viewitem-authority-names.xqm
+  s_6e00cd0a4b2b67::t_086b082a93dd35 1-107
+  s_6e00cd0a4b2b67::t_88f57d281e870f 108-110
+test/xqs/test-runner.xq
+  s_6e00cd0a4b2b67::t_a5f6d41991bccd 106
+  s_6e00cd0a4b2b67::t_3742718686f3c8 30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dbf957acacf74a9f025cedd3f58c2a317e821d68",
+  "prompts": {},
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "default"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
