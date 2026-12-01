@@ -1,0 +1,20 @@
+modules/editors.xqm
+  s_6e00cd0a4b2b67::t_bda4349a09541f 16-30,39-44
+  s_6e00cd0a4b2b67::t_8daffb0734d76a 52-53,56-57,61-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e365865d8018f725d1caf9e3c5fb3e6302de1d4c",
+  "prompts": {},
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "default"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
