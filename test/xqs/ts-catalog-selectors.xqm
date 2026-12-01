@@ -40,6 +40,23 @@ declare %test:assertEquals("RIE 185 I") function tsselectors:inscription-label-i
 };
 
 (:~
+ : Corpus inscriptions sometimes carry two idno children (RIÉ + JE, or an
+ : empty sibling). string(//idno) is XPTY0004; bake must take the first.
+ :)
+declare %test:assertEquals("RIÉ 7") function tsselectors:inscription-multi-idno-takes-first() {
+	selectors:manuscript-label(
+		<TEI xmlns="http://www.tei-c.org/ns/1.0" type="mss" xml:id="RIE7751dasi">
+			<msDesc>
+				<msIdentifier><idno>RIÉ 7</idno><idno>JE 4819</idno></msIdentifier>
+				<physDesc><objectDesc form="Inscription" /></physDesc>
+			</msDesc>
+		</TEI>,
+		"unused",
+		"unused"
+	)
+};
+
+(:~
  : Same fragment through the former unprefixed predicate: no match, so the
  : old code fell through to the repository branch. Kept as an explicit record
  : of what the corpus-wide label change replaced.

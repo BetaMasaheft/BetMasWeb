@@ -170,18 +170,22 @@ declare function selectors:manuscript-label(
 	$repository-name as xs:string?,
 	$repository-place as xs:string?
 ) as xs:string {
+	(:
+	 : idno may repeat (RIÉ + JE, empty siblings). string() is item()? — pin [1]
+	 : like the repository branch; otherwise labels bake dies with XPTY0004.
+	 :)
 	if ($resource//t:objectDesc[@form = "Inscription"]) then
-		string($resource//t:msIdentifier/t:idno)
+		string(($resource//t:msIdentifier/t:idno)[1])
 	else if ($resource//t:repository/text() = "Lost") then
-		"Lost. " || string($resource//t:msIdentifier/t:idno)
+		"Lost. " || string(($resource//t:msIdentifier/t:idno)[1])
 	else if ($resource//t:repository/@ref and $resource//t:msDesc/t:msIdentifier/t:idno/text()) then
 		normalize-space(
 			($repository-place, "No location record")[1] ||
 				", " ||
 				($repository-name, "No Institution record")[1] ||
 				", " ||
-				string($resource//t:msDesc/t:msIdentifier/t:idno[1])
+				string(($resource//t:msDesc/t:msIdentifier/t:idno)[1])
 		)
 	else
-		"no repository data for " || string($resource/ancestor-or-self::t:TEI/@xml:id)
+		"no repository data for " || string(($resource/ancestor-or-self::t:TEI/@xml:id)[1])
 };
