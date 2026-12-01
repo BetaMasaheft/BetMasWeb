@@ -1,4 +1,4 @@
-name: exist-db CI
+name: eXist
 
 # Scope push to master/main only - a PR branch push would otherwise also
 # fire push, double-triggering this workflow and showing a spurious red check.
@@ -20,6 +20,7 @@ env:
 
 jobs:
   image:
+    name: Image
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -52,7 +53,7 @@ jobs:
           secret-files: seed=docker/seed.xq
 
   xqsuite:
-    name: smoke + XQSuite
+    name: Bats and XQSuite
     needs: image
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -92,10 +93,10 @@ jobs:
 
       - name: Show eXist logs on failure
         if: failure()
-        run: docker logs exist
+        run: docker logs exist || true
 
   oracle:
-    name: catalog oracle
+    name: Catalog oracle
     needs: image
     runs-on: ubuntu-24.04
     # Image rebuild from cache + oracle ≤55m; headroom if corpus grows.
@@ -143,7 +144,7 @@ jobs:
 
       - name: Show eXist logs on failure
         if: failure()
-        run: docker logs exist
+        run: docker logs exist || true
 
   cypress:
     name: Cypress
@@ -176,7 +177,7 @@ jobs:
 
       - name: Show eXist logs on failure
         if: failure()
-        run: docker logs exist
+        run: docker logs exist || true
 
       - name: Upload Cypress screenshots
         if: failure()

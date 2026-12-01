@@ -47,11 +47,17 @@ runs:
       shell: bash
       run: docker compose up -d
 
+    # Composite actions reject timeout-minutes on steps — bound in bash.
     - name: Wait for eXist to start
       shell: bash
-      timeout-minutes: 2
       run: |
+        deadline=$((SECONDS + 120))
         until docker logs exist 2>&1 | grep -q "Server has started"; do
+          if (( SECONDS >= deadline )); then
+            echo "eXist did not start within 120s" >&2
+            docker logs exist || true
+            exit 1
+          fi
           echo "Still waiting..."
           sleep 2
         done
