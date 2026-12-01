@@ -1,0 +1,22 @@
+.github/actions/exist-ci-stack/action.yml
+  s_6e00cd0a4b2b67::t_2f7f88d5e9c98d 1-59
+.github/workflows/exist.yml
+  s_6e00cd0a4b2b67::t_98e1a75d472736 15-20,22,24,44,50-51,54-60,62,64-81,93-121,144-171,187-202
+  s_6e00cd0a4b2b67::t_85787153084ba2 42-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "908f698bbbab702d2d893b8bb7ef7f5ba8cfc5b9",
+  "prompts": {},
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "default"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
