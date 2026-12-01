@@ -1,0 +1,25 @@
+test/xqs/ts-catalog-contract.xqm
+  s_6e00cd0a4b2b67::t_66d0654aedb2f1 459-515
+modules/catalog.xqm
+  s_6e00cd0a4b2b67::t_1cc48b2d2385b8 136-194
+  s_6e00cd0a4b2b67::t_c6293884195781 33-34
+  s_6e00cd0a4b2b67::t_c9f881f486fe1a 197,205,247,297
+docs/CATALOG.md
+  s_6e00cd0a4b2b67::t_14b87e29df451f 37-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "409701edfb9107d463e252d938d75363892990d5",
+  "prompts": {},
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "default"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
