@@ -5,7 +5,7 @@ xquery version "3.1" encoding "UTF-8";
  : Empty named-entity refs and omitted title type=full are served as stored —
  : no resolve-on-serve. Parity with bibl raw passthrough.
  :
- : @see dtslib:document-content
+ : Asserts on stored expanded TEI (DTS document body is that passthrough).
  : @see $expand:enrich-titles
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
  : @see https://exist-db.org/exist/apps/doc/xqsuite
@@ -15,11 +15,11 @@ module namespace tsdtsroff = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/
 declare namespace test = "http://exist-db.org/xquery/xqsuite";
 declare namespace t = "http://www.tei-c.org/ns/1.0";
 
-import module namespace config = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/config" at "../../modules/config.xqm";
-import module namespace expand = "https://www.betamasaheft.uni-hamburg.de/BetMas/expand" at "../../modules/expand.xqm";
-import module namespace dtslib = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/dtslib" at "../../modules/dtslib.xqm";
+import module namespace batchExpand = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/batchExpand" at "../../modules/batchExpand.xqm";
 
 declare variable $tsdtsroff:src-col := "/db/apps/BetMasData/works/_dtsTitlesOffTest";
+
+declare variable $tsdtsroff:out-col := "/db/apps/expanded/works/_dtsTitlesOffTest";
 
 declare variable $tsdtsroff:id := "LITTESTdtsTitlesOff77";
 
@@ -35,7 +35,8 @@ declare variable $tsdtsroff:tei := <TEI xmlns="http://www.tei-c.org/ns/1.0" type
 	<text><body><div type="edition"><ab>x</ab></div></body></text>
 </TEI>;
 
-declare %private function tsdtsroff:ensure-expanded() as xs:string {
+declare %private function tsdtsroff:ensure-expanded() {
+	(: expand:file is in-memory only — store via batchExpand (enrich-flags shape). :)
 	if (not(xmldb:collection-available("/db/apps/BetMasData/works"))) then
 		xmldb:create-collection("/db/apps/BetMasData", "works")
 	else (
@@ -43,17 +44,20 @@ declare %private function tsdtsroff:ensure-expanded() as xs:string {
 	if (xmldb:collection-available($tsdtsroff:src-col)) then (
 	) else
 		xmldb:create-collection("/db/apps/BetMasData/works", "_dtsTitlesOffTest"),
+	if (xmldb:collection-available($tsdtsroff:out-col)) then
+		xmldb:remove($tsdtsroff:out-col)
+	else (
+	),
 	xmldb:store($tsdtsroff:src-col, $tsdtsroff:id || ".xml", $tsdtsroff:tei),
-	(: Module default is titles off; map makes the contract explicit. :)
-	let $_ := expand:file(
-		$tsdtsroff:src-col || "/" || $tsdtsroff:id || ".xml",
-		map {"enrich-bibl": false(), "enrich-titles": false()}
-	)
-	return $config:BMurl || $tsdtsroff:id
+	batchExpand:expandCollection($tsdtsroff:src-col, map {"enrich-bibl": false(), "enrich-titles": false()})
 };
 
 declare %private function tsdtsroff:document() as element(t:TEI)? {
-	dtslib:document-content(tsdtsroff:ensure-expanded(), "", "", "")[self::t:TEI]
+	(: Store first. Prefer live collection()/id() over dtslib module-bound
+	   collection (can miss docs stored after module load in XQSuite). DTS
+	   document body is the expanded TEI passthrough — same nodes. :)
+	let $_ := tsdtsroff:ensure-expanded()
+	return (collection("/db/apps/expanded")/id($tsdtsroff:id))[self::t:TEI][1]
 };
 
 (:~

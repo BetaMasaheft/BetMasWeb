@@ -214,7 +214,11 @@ declare %test:assertTrue function tstitlecache:catalog-label-ignores-stale-title
  : (Phase 5 gut of mutable titleCache).
  :)
 declare %test:assertTrue function tstitlecache:expand-file-title-cache-policy() {
-	let $_ := expand:file($tstitlecache:src-col || "/" || $tstitlecache:expand-id || ".xml")
+	(: Opt in titles enrich so type=full / cache label exists under Task 6 default-off. :)
+	let $_ := expand:file(
+		$tstitlecache:src-col || "/" || $tstitlecache:expand-id || ".xml",
+		map {"enrich-titles": true()}
+	)
 	let $hit := string(doc($tstitlecache:cache-path)//t:item[@corresp eq $tstitlecache:expand-id][1])
 	return if (expand:writes-title-cache()) then
 		$hit eq "title cache expand fixture"

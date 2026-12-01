@@ -147,13 +147,14 @@ declare %test:assertTrue function tsexpandrng:ecrm-prefixDef-injected-into-encod
  :)
 declare %test:assertFalse function tsexpandrng:repository-no-item-is-not-seg() {
 	let $repo := <repository xmlns="http://www.tei-c.org/ns/1.0" ref="INS0517BetaMasqalKebra" />
-	let $out := expand:refel($repo, ())
+	(: Opt in: titles enrich fills unresolved repository text. :)
+	let $out := expand:refel($repo, (), map {"enrich-titles": true()})
 	return exists($out/t:seg)
 };
 
 declare %test:assertTrue function tsexpandrng:repository-no-item-is-text() {
 	let $repo := <repository xmlns="http://www.tei-c.org/ns/1.0" ref="INS0517BetaMasqalKebra" />
-	let $out := expand:refel($repo, ())
+	let $out := expand:refel($repo, (), map {"enrich-titles": true()})
 	return contains(string($out), "No item:") and empty($out/t:seg)
 };
 
