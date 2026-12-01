@@ -1,0 +1,49 @@
+name: Bring up exist CI stack
+description: >
+  docker load betmasweb-exist:local from the Image job artifact, compose up,
+  and wait until Jetty reports ready.
+
+inputs:
+  image-artifact:
+    description: Artifact name uploaded by the Image job (gzipped docker save)
+    required: true
+    default: betmasweb-exist-image
+
+runs:
+  using: composite
+  steps:
+    - name: Download eXist image artifact
+      uses: actions/download-artifact@v7
+      with:
+        name: ${{ inputs.image-artifact }}
+        path: ${{ runner.temp }}/exist-image
+
+    - name: docker load betmasweb-exist:local
+      shell: bash
+      run: |
+        set -euo pipefail
+        tar_gz="${{ runner.temp }}/exist-image/betmasweb-exist.tar.gz"
+        ls -lh "$tar_gz"
+        gzip -dc "$tar_gz" | docker load
+        docker image inspect betmasweb-exist:local --format '{{.Id}} {{.Size}}'
+
+    - name: Start the stack
+      shell: bash
+      run: docker compose up -d
+
+    # Composite actions reject timeout-minutes on steps — bound in bash.
+    - name: Wait for eXist to start
+      shell: bash
+      run: |
+        deadline=$((SECONDS + 120))
+        until docker logs exist 2>&1 | grep -q "Server has started"; do
+          if (( SECONDS >= deadline )); then
+            echo "eXist did not start within 120s" >&2
+            docker logs exist || true
+            exit 1
+          fi
+          echo "Still waiting..."
+          sleep 2
+        done
+        # Bounded settle sleep, not a wait-for-healthy loop.
+        sleep 15

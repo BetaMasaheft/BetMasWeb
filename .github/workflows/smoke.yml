@@ -1,4 +1,4 @@
-name: Install smoke
+name: Install
 
 # Pure install smoke: does this package autodeploy cleanly into a bare
 # eXist? The full stack + Cypress integration lane lives in exist.yml.
@@ -17,6 +17,7 @@ on:
 
 jobs:
   build-extra-xars:
+    name: Extra XARs
     runs-on: ubuntu-24.04
     steps:
       - name: Install Java
@@ -40,7 +41,10 @@ jobs:
           path: extra-xars/*.xar
           retention-days: 1
 
-  smoke:
+  # Caller job name shows in checks as Install / Autodeploy / <reusable job>.
+  # Avoid naming this "smoke" — that produced "Install smoke / smoke / smoke".
+  autodeploy:
+    name: Autodeploy
     needs: build-extra-xars
     uses: BetaMasaheft/.github/.github/workflows/install-smoke.yml@main
     with:

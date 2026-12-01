@@ -1,4 +1,4 @@
-name: exist-db CI
+name: eXist
 
 # Scope push to master/main only - a PR branch push would otherwise also
 # fire push, double-triggering this workflow and showing a spurious red check.
@@ -12,12 +12,61 @@ concurrency:
   group: betmasweb-ci-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
-jobs:
-  build:
-    runs-on: ubuntu-24.04
-    # Image + bats + XQSuite + oracle (≤55m) + Cypress; headroom if corpus grows.
-    timeout-minutes: 120
+# One image bake → docker save artifact → three suite jobs load the same tar
+# in parallel. GHA Buildx cache was not near-instant for suite rebuilds
+# (~6m bring-up); bit-identical docker load is the share path instead.
+# Aggregator job `build` keeps the historical required-check name.
 
+jobs:
+  image:
+    name: Image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: betmas-bot
+          password: ${{ secrets.BOT_CONTAINER_PAT }}
+
+      - name: Write seed.xq
+        run: printf '%s\n' "$SEED_XQ" > docker/seed.xq
+        env:
+          SEED_XQ: ${{ secrets.SEED_XQ }}
+
+      - name: Build eXist image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          tags: betmasweb-exist:local
+          load: true
+          secret-files: seed=docker/seed.xq
+
+      # gzip -1: fast; upload-artifact compression-level 0 avoids double-zip.
+      - name: docker save (gzip)
+        run: |
+          set -euo pipefail
+          docker save betmasweb-exist:local | gzip -1 > betmasweb-exist.tar.gz
+          ls -lh betmasweb-exist.tar.gz
+
+      - name: Upload eXist image artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: betmasweb-exist-image
+          path: betmasweb-exist.tar.gz
+          retention-days: 1
+          compression-level: 0
+
+  xqsuite:
+    name: Bats and XQSuite
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -35,58 +84,43 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - uses: docker/setup-buildx-action@v4
-
-      # betmas-data is a private ghcr.io package; pulling needs auth too.
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: betmas-bot
-          password: ${{ secrets.BOT_CONTAINER_PAT }}
-
-      # Configure under Settings -> Secrets -> Actions as SEED_XQ
-      # (see docker/seed.xq.example).
-      - name: Write seed.xq
-        run: printf '%s\n' "$SEED_XQ" > docker/seed.xq
-        env:
-          SEED_XQ: ${{ secrets.SEED_XQ }}
-
-      # Builds BetMasService + parser from source and layers them + this
-      # repo's own package onto the published betmas-data base.
-      - name: Build eXist image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          tags: betmasweb-exist:local
-          load: true
-          cache-from: type=gha,scope=exist
-          cache-to: type=gha,mode=max,scope=exist
-          secret-files: seed=docker/seed.xq
-
-      - name: Start the stack
-        run: docker compose up -d
-
-      - name: Wait for eXist to start
-        timeout-minutes: 2
-        run: |
-          until docker logs exist 2>&1 | grep -q "Server has started"; do
-            echo "Still waiting..."
-            sleep 2
-          done
-          # Bounded settle sleep, not a wait-for-healthy loop.
-          sleep 15
+      - name: Bring up exist CI stack
+        uses: ./.github/actions/exist-ci-stack
 
       - name: Run bats smoke tests
         run: bats --tap test/*.bats
 
-      # Runner + suites ship in the xar (build.xml).
       - name: Run XQSuite (node:test + xqSuite.js)
         env:
           EXISTDB_USER: admin
           EXISTDB_PASS: ""
           XQS_URL: http://127.0.0.1:8080/exist/rest/db/apps/BetMasWeb/test/xqs/test-runner.xq
         run: npm run test:xqsuite
+
+      - name: Show eXist logs on failure
+        if: failure()
+        run: docker logs exist || true
+
+  oracle:
+    name: Catalog oracle
+    needs: image
+    runs-on: ubuntu-24.04
+    # docker load + oracle ≤55m; headroom if corpus grows.
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Bring up exist CI stack
+        uses: ./.github/actions/exist-ci-stack
 
       # REST on :8080 only (compose publishes that port). Curl max-time must stay
       # under this step budget so the job fails with a gate result, not a hung curl.
@@ -110,6 +144,30 @@ jobs:
           path: test/catalog-oracle-result.json
           if-no-files-found: ignore
 
+      - name: Show eXist logs on failure
+        if: failure()
+        run: docker logs exist || true
+
+  cypress:
+    name: Cypress
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Bring up exist CI stack
+        uses: ./.github/actions/exist-ci-stack
+
       - name: Run Cypress tests
         uses: cypress-io/github-action@v7
         with:
@@ -117,7 +175,7 @@ jobs:
 
       - name: Show eXist logs on failure
         if: failure()
-        run: docker logs exist
+        run: docker logs exist || true
 
       - name: Upload Cypress screenshots
         if: failure()
@@ -125,3 +183,19 @@ jobs:
         with:
           name: cypress-screenshots
           path: test/cypress/screenshots/
+
+  # Historical required-check name. Fails the workflow if any suite failed/cancelled.
+  build:
+    name: build
+    needs: [xqsuite, oracle, cypress]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require all exist suites
+        run: |
+          echo "xqsuite=${{ needs.xqsuite.result }}"
+          echo "oracle=${{ needs.oracle.result }}"
+          echo "cypress=${{ needs.cypress.result }}"
+          test "${{ needs.xqsuite.result }}" = "success"
+          test "${{ needs.oracle.result }}" = "success"
+          test "${{ needs.cypress.result }}" = "success"
