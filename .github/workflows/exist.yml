@@ -12,11 +12,10 @@ concurrency:
   group: betmasweb-ci-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
-# One image bake, then three suite jobs in parallel (each brings up its own
-# stack from the shared GHA Buildx cache). Aggregator job `build` keeps the
-# historical required-check name.
-env:
-  EXIST_CACHE_SCOPE: exist-${{ github.sha }}
+# One image bake → docker save artifact → three suite jobs load the same tar
+# in parallel. GHA Buildx cache was not near-instant for suite rebuilds
+# (~6m bring-up); bit-identical docker load is the share path instead.
+# Aggregator job `build` keeps the historical required-check name.
 
 jobs:
   image:
@@ -40,17 +39,28 @@ jobs:
         env:
           SEED_XQ: ${{ secrets.SEED_XQ }}
 
-      # Prove the image builds and warm the per-SHA GHA cache. Suite jobs
-      # rebuild with load:true from this scope (near-instant when cache hits).
-      - name: Build eXist image (cache warm)
+      - name: Build eXist image
         uses: docker/build-push-action@v7
         with:
           context: .
           tags: betmasweb-exist:local
           load: true
-          cache-from: type=gha,scope=${{ env.EXIST_CACHE_SCOPE }}
-          cache-to: type=gha,mode=max,scope=${{ env.EXIST_CACHE_SCOPE }}
           secret-files: seed=docker/seed.xq
+
+      # gzip -1: fast; upload-artifact compression-level 0 avoids double-zip.
+      - name: docker save (gzip)
+        run: |
+          set -euo pipefail
+          docker save betmasweb-exist:local | gzip -1 > betmasweb-exist.tar.gz
+          ls -lh betmasweb-exist.tar.gz
+
+      - name: Upload eXist image artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: betmasweb-exist-image
+          path: betmasweb-exist.tar.gz
+          retention-days: 1
+          compression-level: 0
 
   xqsuite:
     name: Bats and XQSuite
@@ -76,10 +86,6 @@ jobs:
 
       - name: Bring up exist CI stack
         uses: ./.github/actions/exist-ci-stack
-        with:
-          bot-container-pat: ${{ secrets.BOT_CONTAINER_PAT }}
-          seed-xq: ${{ secrets.SEED_XQ }}
-          cache-scope: ${{ env.EXIST_CACHE_SCOPE }}
 
       - name: Run bats smoke tests
         run: bats --tap test/*.bats
@@ -99,7 +105,7 @@ jobs:
     name: Catalog oracle
     needs: image
     runs-on: ubuntu-24.04
-    # Image rebuild from cache + oracle ≤55m; headroom if corpus grows.
+    # docker load + oracle ≤55m; headroom if corpus grows.
     timeout-minutes: 70
     steps:
       - uses: actions/checkout@v7
@@ -115,10 +121,6 @@ jobs:
 
       - name: Bring up exist CI stack
         uses: ./.github/actions/exist-ci-stack
-        with:
-          bot-container-pat: ${{ secrets.BOT_CONTAINER_PAT }}
-          seed-xq: ${{ secrets.SEED_XQ }}
-          cache-scope: ${{ env.EXIST_CACHE_SCOPE }}
 
       # REST on :8080 only (compose publishes that port). Curl max-time must stay
       # under this step budget so the job fails with a gate result, not a hung curl.
@@ -165,10 +167,6 @@ jobs:
 
       - name: Bring up exist CI stack
         uses: ./.github/actions/exist-ci-stack
-        with:
-          bot-container-pat: ${{ secrets.BOT_CONTAINER_PAT }}
-          seed-xq: ${{ secrets.SEED_XQ }}
-          cache-scope: ${{ env.EXIST_CACHE_SCOPE }}
 
       - name: Run Cypress tests
         uses: cypress-io/github-action@v7

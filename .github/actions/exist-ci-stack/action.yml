@@ -1,47 +1,31 @@
 name: Bring up exist CI stack
 description: >
-  Rebuild betmasweb-exist:local from the GHA Buildx cache warmed by the
-  image job, compose up, and wait until Jetty reports ready.
+  docker load betmasweb-exist:local from the Image job artifact, compose up,
+  and wait until Jetty reports ready.
 
 inputs:
-  bot-container-pat:
-    description: PAT for ghcr.io (betmas-data + any private layers)
+  image-artifact:
+    description: Artifact name uploaded by the Image job (gzipped docker save)
     required: true
-  seed-xq:
-    description: Contents of docker/seed.xq (Actions secret SEED_XQ)
-    required: true
-  cache-scope:
-    description: docker/build-push-action GHA cache scope (must match image job)
-    required: true
+    default: betmasweb-exist-image
 
 runs:
   using: composite
   steps:
-    - uses: docker/setup-buildx-action@v4
-
-    - name: Log in to GitHub Container Registry
-      uses: docker/login-action@v4
+    - name: Download eXist image artifact
+      uses: actions/download-artifact@v7
       with:
-        registry: ghcr.io
-        username: betmas-bot
-        password: ${{ inputs.bot-container-pat }}
+        name: ${{ inputs.image-artifact }}
+        path: ${{ runner.temp }}/exist-image
 
-    - name: Write seed.xq
+    - name: docker load betmasweb-exist:local
       shell: bash
-      run: printf '%s\n' "$SEED_XQ" > docker/seed.xq
-      env:
-        SEED_XQ: ${{ inputs.seed-xq }}
-
-    # load:true materializes the tag compose expects. With a warm GHA cache
-    # from the image job this should be near-instant (layers already cached).
-    - name: Build eXist image (from GHA cache)
-      uses: docker/build-push-action@v7
-      with:
-        context: .
-        tags: betmasweb-exist:local
-        load: true
-        cache-from: type=gha,scope=${{ inputs.cache-scope }}
-        secret-files: seed=docker/seed.xq
+      run: |
+        set -euo pipefail
+        tar_gz="${{ runner.temp }}/exist-image/betmasweb-exist.tar.gz"
+        ls -lh "$tar_gz"
+        gzip -dc "$tar_gz" | docker load
+        docker image inspect betmasweb-exist:local --format '{{.Id}} {{.Size}}'
 
     - name: Start the stack
       shell: bash
