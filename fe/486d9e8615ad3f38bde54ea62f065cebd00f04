@@ -1,0 +1,22 @@
+test/xqs/ts-dts-titles-off.xqm
+  s_6e00cd0a4b2b67::t_8365e34eacd6c9 1-99
+test/xqs/test-runner.xq
+  s_6e00cd0a4b2b67::t_7ec163f2c97647 98
+  s_6e00cd0a4b2b67::t_75f9454d9a53ad 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fe486d9e8615ad3f38bde54ea62f065cebd00f04",
+  "prompts": {},
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "default"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
