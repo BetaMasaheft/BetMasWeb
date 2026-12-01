@@ -515,8 +515,28 @@ declare %test:assertTrue function tscatalog:full-title-aliases-record-label() as
 
 declare %test:assertTrue function tscatalog:record-label-mss-needs-institutions() as xs:boolean {
 	(: Soft-pass when BNFet32 or institutions list missing in the CI slice. :)
-	if (empty($catalog:expanded/id("BNFet32")) or empty(doc("/db/apps/lists/institutions.xml")//t:item)) then
+	if (
+		empty(collection("/db/apps/expanded")/id("BNFet32")) or empty(doc("/db/apps/lists/institutions.xml")//t:item)
+	) then
 		true()
 	else
 		normalize-space(catalog:record-label("BNFet32")) ne ""
+};
+
+(:~
+ : Mss place must resolve institution settlement ref attribute (raw often has
+ : ref only, not text) — AG00001 / INS0336EAG → LOC1264Adwa.
+ : Soft-pass if that corpus slice is missing.
+ : @see catalog:mss-label
+ :)
+declare %test:assertTrue function tscatalog:record-label-mss-settlement-ref() as xs:boolean {
+	if (
+		empty(collection("/db/apps/expanded")/id("AG00001")) or
+			empty(collection("/db/apps/BetMasData")/id("INS0336EAG")) or
+			empty(collection("/db/apps/expanded")/id("LOC1264Adwa"))
+	) then
+		true()
+	else
+		let $label := normalize-space(catalog:record-label("AG00001"))
+		return contains($label, "ʿAdwā") and not(contains($label, "No location record"))
 };

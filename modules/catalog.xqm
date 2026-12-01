@@ -168,11 +168,42 @@ declare function catalog:record-label($id as xs:string) as xs:string? {
 };
 
 (:~
+ : Bare betmas id from a ref attribute (URL or already bare).
+ :)
+declare %private function catalog:bare-id($ref as xs:string?) as xs:string? {
+	let $id := replace(normalize-space($ref), "^https?://betamasaheft\.eu/", "")
+	return if ($id = "") then (
+	) else
+		$id
+};
+
+(:~
+ : Place/country label for a location ref attribute. Prefer expanded then raw
+ : TEI via selectors:place-name — do not re-enter catalog:record-label (eXist
+ : NPE on nested public call from mss-label).
+ : Not titles:decidePlaceNameSource (no list mutation).
+ :)
+declare %private function catalog:loc-label-from-ref($ref as xs:string?) as xs:string? {
+	let $id := catalog:bare-id($ref)
+	return if (empty($id)) then (
+	) else
+		let $tei := ((collection($config:data-root)/id($id))[self::t:TEI][1], ($catalog:raw/id($id))[self::t:TEI][1])[1]
+		let $label := if (empty($tei)) then (
+		) else
+			normalize-space(string(selectors:place-name($tei)))
+		return if ($label = "") then (
+		) else
+			$label
+};
+
+(:~
  : Manuscript shelfmark-style label. Needs institutions list and/or BetMasData
  : institution TEI for repository name/place (app-image bake must have them).
+ : Settlement/country often carry only a ref attribute in raw institutions —
+ : resolve that ref (same shape as titles:manuscriptLabelFormatter).
  :)
 declare %private function catalog:mss-label($resource as element(t:TEI)) as xs:string? {
-	let $repository-id := replace(string(($resource//t:repository/@ref)[1]), "^https?://betamasaheft\.eu/", "")
+	let $repository-id := catalog:bare-id(string(($resource//t:repository/@ref)[1]))
 	let $from-list := $catalog:institutions//t:item[@xml:id = $repository-id][1]
 	let $ins-tei := ($catalog:raw/id($repository-id))[self::t:TEI][1]
 	let $repository-name := if ($from-list) then
@@ -181,11 +212,17 @@ declare %private function catalog:mss-label($resource as element(t:TEI)) as xs:s
 		normalize-space(string(selectors:place-name($ins-tei)))
 	else (
 	)
+	let $settlement := ($ins-tei//t:settlement)[1]
+	let $country := ($ins-tei//t:country)[1]
 	let $repository-place := if (empty($ins-tei)) then (
-	) else if ($ins-tei//t:settlement[1][normalize-space(.) ne ""]) then
-		normalize-space(string($ins-tei//t:settlement[1]))
-	else if ($ins-tei//t:country[1][normalize-space(.) ne ""]) then
-		normalize-space(string($ins-tei//t:country[1]))
+	) else if ($settlement/@ref) then
+		catalog:loc-label-from-ref(string($settlement/@ref))
+	else if ($settlement[normalize-space(.) ne ""]) then
+		normalize-space(string($settlement))
+	else if ($country/@ref) then
+		catalog:loc-label-from-ref(string($country/@ref))
+	else if ($country[normalize-space(.) ne ""]) then
+		normalize-space(string($country))
 	else (
 	)
 	return selectors:manuscript-label($resource, $repository-name, $repository-place)
