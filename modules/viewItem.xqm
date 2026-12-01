@@ -1589,12 +1589,12 @@ declare %private function viewItem:lefthand($entity) {
  : HTML/text for a named-entity fragment: in-document nodes when they carry
  : non-whitespace text, otherwise catalog resolution of the entity ref attribute.
  :
- : Do not pass a post-`xmldb:store` empty sequence (including empty `except`
- : results) into this function. eXist 6.4 NPEs when `$nodes` is that hole and
- : the function body mentions `TEI2HTML($nodes)` — even from a sibling branch
- : that is not taken, and even via a wrapper that only forwards non-empty
- : `$nodes`. Call sites must `if (empty($nodes)) then entity-catalog-label
- : else entity-display`. In-memory empties do not reproduce the hole.
+ : Do not pass a post-store empty sequence (including empty `except` results)
+ : into this function. eXist 6.4 NPEs when `$nodes` is that hole and the
+ : function body mentions `TEI2HTML($nodes)` — even from a sibling branch that
+ : is not taken, and even via a wrapper that only forwards non-empty `$nodes`.
+ : Call sites must `if (empty($nodes)) then entity-catalog-label else
+ : entity-display`. In-memory empties do not reproduce the hole.
  :
  : Existential text check avoids `string-join` of the whole fragment on the
  : enrich-on path; catalog is only hit when there is no non-whitespace text.
