@@ -456,3 +456,60 @@ declare %test:assertTrue function tscatalog:artifact-available-tracks-manifest-p
 declare %test:assertTrue function tscatalog:full-title-is-public-and-nonempty() as xs:boolean {
 	normalize-space(catalog:full-title("LIT1367Exodus")) ne ""
 };
+
+declare variable $tscatalog:record-label-col := "/db/apps/expanded/works/_recordLabelTest";
+
+declare variable $tscatalog:record-label-id := "LITTESTrecordLabel77";
+
+(:~
+ : Expanded-shaped work TEI with authored title only (no title type=full).
+ :)
+declare variable $tscatalog:record-label-tei := <TEI
+	xmlns="http://www.tei-c.org/ns/1.0"
+	type="work"
+	xml:id="{ $tscatalog:record-label-id }"
+>
+	<teiHeader>
+		<titleStmt><title xml:id="t1" xml:lang="en">record-label fixture without type full</title></titleStmt>
+		<publicationStmt><p>test</p></publicationStmt>
+		<sourceDesc><p>seed</p></sourceDesc>
+	</teiHeader>
+	<text><body><div type="edition"><ab>x</ab></div></body></text>
+</TEI>;
+
+declare %private function tscatalog:ensure-record-label-fixture() {
+	if (not(xmldb:collection-available("/db/apps/expanded/works"))) then
+		xmldb:create-collection("/db/apps/expanded", "works")
+	else (
+	),
+	if (xmldb:collection-available($tscatalog:record-label-col)) then
+		xmldb:remove($tscatalog:record-label-col)
+	else (
+	),
+	xmldb:create-collection("/db/apps/expanded/works", "_recordLabelTest"),
+	xmldb:store($tscatalog:record-label-col, $tscatalog:record-label-id || ".xml", $tscatalog:record-label-tei)
+};
+
+(:~
+ : Structural record-label must not require title type=full (titles-off bake).
+ : @see catalog:record-label
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
+ :)
+declare %test:assertTrue function tscatalog:record-label-work-without-type-full() as xs:boolean {
+	let $_ := tscatalog:ensure-record-label-fixture()
+	return normalize-space(catalog:record-label($tscatalog:record-label-id)) ne ""
+};
+
+declare %test:assertTrue function tscatalog:full-title-aliases-record-label() as xs:boolean {
+	let $_ := tscatalog:ensure-record-label-fixture()
+	return normalize-space(catalog:full-title($tscatalog:record-label-id)) eq
+		normalize-space(catalog:record-label($tscatalog:record-label-id))
+};
+
+declare %test:assertTrue function tscatalog:record-label-mss-needs-institutions() as xs:boolean {
+	(: Soft-pass when BNFet32 or institutions list missing in the CI slice. :)
+	if (empty($catalog:expanded/id("BNFet32")) or empty(doc("/db/apps/lists/institutions.xml")//t:item)) then
+		true()
+	else
+		normalize-space(catalog:record-label("BNFet32")) ne ""
+};

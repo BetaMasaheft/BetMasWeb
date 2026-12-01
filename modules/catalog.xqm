@@ -30,8 +30,8 @@ declare variable $catalog:raw := collection($config:bmdata-root);
 
 (:
  : titleCache.xml is not consulted on the catalog backend — labels.xml /
- : expanded full-title are the fact path (Phase 5). Legacy still reads
- : titleCache via catalog-legacy.xqm.
+ : structural catalog:record-label are the fact path (Phase 5). Legacy still
+ : reads titleCache via catalog-legacy.xqm.
  :)
 
 declare variable $catalog:textparts := doc("/db/apps/lists/textpartstitles.xml");
@@ -133,11 +133,68 @@ declare function catalog:artifact-available($name as xs:string) as xs:boolean {
 };
 
 (:~
- : First full title of an expanded record. Public: the app-image build
- : generator writes labels.xml from this so artifact == fallback output.
+ : Structural label for one expanded record id (no title type=full).
+ : Used by labels.xml bake and catalog:raw-label fallback.
+ : @param $id bare betmas xml:id
+ : @return normalized label string, or empty
+ : @see catalog:full-title
+ : @see selectors:work-title
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
+ :)
+declare function catalog:record-label($id as xs:string) as xs:string? {
+	let $resource := ($catalog:expanded/id($id))[self::t:TEI][1]
+	return if (empty($resource)) then (
+	) else
+		let $raw := switch (string($resource/@type))
+			case "mss" return
+				catalog:mss-label($resource)
+			case "place"
+			case "ins" return
+				string(selectors:place-name($resource))
+			case "pers" return
+				string(selectors:person-name($resource))
+			case "work"
+			case "nar"
+			case "studies" return
+				string(selectors:work-title($resource))
+			default return
+				string(($resource//t:titleStmt/t:title[normalize-space(.) ne ""])[1])
+		let $label := normalize-space($raw)
+		return if ($label = "" or starts-with($label, "No item:") or starts-with($label, "More than 1 ")) then (
+		) else
+			$label
+};
+
+(:~
+ : Manuscript shelfmark-style label. Needs institutions list and/or BetMasData
+ : institution TEI for repository name/place (app-image bake must have them).
+ :)
+declare %private function catalog:mss-label($resource as element(t:TEI)) as xs:string? {
+	let $repository-id := replace(string(($resource//t:repository/@ref)[1]), "^https?://betamasaheft\.eu/", "")
+	let $from-list := $catalog:institutions//t:item[@xml:id = $repository-id][1]
+	let $ins-tei := ($catalog:raw/id($repository-id))[self::t:TEI][1]
+	let $repository-name := if ($from-list) then
+		normalize-space(string($from-list))
+	else if ($ins-tei) then
+		normalize-space(string(selectors:place-name($ins-tei)))
+	else (
+	)
+	let $repository-place := if (empty($ins-tei)) then (
+	) else if ($ins-tei//t:settlement[1][normalize-space(.) ne ""]) then
+		normalize-space(string($ins-tei//t:settlement[1]))
+	else if ($ins-tei//t:country[1][normalize-space(.) ne ""]) then
+		normalize-space(string($ins-tei//t:country[1]))
+	else (
+	)
+	return selectors:manuscript-label($resource, $repository-name, $repository-place)
+};
+
+(:~
+ : Alias of catalog:record-label (historical name used by generate_artifacts.xq).
+ : @see catalog:record-label
  :)
 declare function catalog:full-title($id as xs:string) as xs:string? {
-	($catalog:expanded/id($id)//t:title[@type = "full"]/text())[1]
+	catalog:record-label($id)
 };
 
 declare %private function catalog:raw-label($id as xs:string) {
@@ -145,7 +202,7 @@ declare %private function catalog:raw-label($id as xs:string) {
 	return if (exists($label)) then
 		text { $label }
 	else
-		catalog:full-title($id)
+		catalog:record-label($id)
 };
 
 declare %private function catalog:subtitle($node as node(), $sub-id as xs:string) as xs:string {
@@ -187,7 +244,7 @@ declare %private function catalog:deleted-label($id as xs:string, $deleted as el
 			string($deleted/@change) ||
 			"]"
 	else if ($formerly) then
-		string(catalog:full-title($id)) ||
+		string(catalog:record-label($id)) ||
 			" [deleted on " ||
 			string($deleted/@change) ||
 			"; formerlyAlsoListedAs is self-referential or empty]"
@@ -237,7 +294,7 @@ declare %private function catalog:resolve-label($id as xs:string) {
 	else
 		(: Unlike the legacy chain, dotted citation suffixes such as
 		   LIT1340EnochE.1.6-9 are stripped before the record lookup.
-		   Prefer labels.xml artifact, then expanded full-title — never
+		   Prefer labels.xml artifact, then structural record-label — never
 		   mutable lists/titleCache.xml (Phase 5). :)
 		catalog:raw-label(replace($id, "(\.[A-Za-z0-9\-]+)", ""))
 };
