@@ -142,7 +142,9 @@ declare function catalog:artifact-available($name as xs:string) as xs:boolean {
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
  :)
 declare function catalog:record-label($id as xs:string) as xs:string? {
-	let $resource := ($catalog:expanded/id($id))[self::t:TEI][1]
+	(: Live collection()/id() — module-bound $catalog:expanded can miss docs
+	   stored after the catalog module was loaded (XQSuite fixtures). :)
+	let $resource := (collection($config:data-root)/id($id))[self::t:TEI][1]
 	return if (empty($resource)) then (
 	) else
 		let $raw := switch (string($resource/@type))
