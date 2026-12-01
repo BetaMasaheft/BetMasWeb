@@ -1586,21 +1586,47 @@ declare %private function viewItem:lefthand($entity) {
 };
 
 (:~
- : HTML/text for a named-entity fragment: in-document nodes when they carry
- : non-whitespace text, otherwise catalog resolution of the entity ref attribute.
+ : Named-entity HTML: catalog when `$nodes` is empty, otherwise render or
+ : resolve via `entity-display-nonempty`.
  :
- : Existential text check avoids `string-join` of the whole fragment on the
- : common enrich-on path; catalog is only hit when the fragment is empty.
+ : eXist 6.4 NPEs if a function both (1) takes a post-store empty/`except`
+ : sequence as a parameter and (2) *statically* calls a function whose body
+ : mentions `TEI2HTML` — even on the untaken branch. This gate therefore
+ : reaches the nonempty path only through `function-lookup`, so the empty
+ : parameter frame never closes over that call graph. Call sites pass their
+ : selected children once; no per-site empty branch.
  :
- : @param $entity TEI element with optional ref attribute (title, persName, placeName, …)
- : @param $nodes nodes to render when non-empty (caller selects children)
- : @return `viewItem:TEI2HTML` of `$nodes`, or `catalog:label`, or empty
- : @see catalog:label
- : @see viewItem:TEI2HTML
+ : @param $entity TEI element with optional ref attribute
+ : @param $nodes caller-selected children (may be empty after except)
+ : @return TEI2HTML items, catalog label, or empty
+ : @see viewItem:entity-display-nonempty
  : @see viewItem:entity-catalog-label
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/323
  :)
-declare %private function viewItem:entity-display($entity as element(), $nodes as node()*) as item()* {
+declare %private function viewItem:entity-html($entity as element(), $nodes as node()*) as item()* {
+	if (empty($nodes)) then
+		viewItem:entity-catalog-label($entity)
+	else
+		function-lookup(xs:QName("viewItem:entity-display-nonempty"), 2)($entity, $nodes)
+};
+
+(:~
+ : Non-empty named-entity fragment: TEI2HTML when there is non-whitespace text,
+ : otherwise catalog for the entity ref attribute.
+ :
+ : Public so `entity-html` can `function-lookup` it (private functions are
+ : invisible to lookup). Prefer `entity-html` at call sites — do not call this
+ : with a post-store empty sequence.
+ :
+ : @param $entity TEI element with optional ref attribute
+ : @param $nodes non-empty node sequence
+ : @return TEI2HTML items, catalog label, or empty
+ : @see viewItem:entity-html
+ : @see viewItem:TEI2HTML
+ : @see viewItem:entity-catalog-label
+ :)
+declare function viewItem:entity-display-nonempty($entity as element(), $nodes as node()+) as item()* {
 	if ($nodes/descendant-or-self::text()[normalize-space(.)]) then
 		viewItem:TEI2HTML($nodes)
 	else
@@ -1650,12 +1676,17 @@ declare %private function viewItem:namedEntityTitle($entity) {
 		else (
 		)
 	) else (
-		<a xmlns="http://www.w3.org/1999/xhtml" href="{ $config:appUrl }/{ viewItem:URI2ID($entity/@ref) }" target="_blank">
-			{ viewItem:entity-display($entity, $entity/node()) }
-		</a>,
-		if (matches($entity/@ref, "LIT")) then (
-			" (" || viewItem:cae($entity) || ")"
-		) else (
+		let $nodes := $entity/node()
+		return (
+			<a
+				xmlns="http://www.w3.org/1999/xhtml"
+				href="{ $config:appUrl }/{ viewItem:URI2ID($entity/@ref) }"
+				target="_blank"
+			>{ viewItem:entity-html($entity, $nodes) }</a>,
+			if (matches($entity/@ref, "LIT")) then (
+				" (" || viewItem:cae($entity) || ")"
+			) else (
+			)
 		)
 	)
 };
@@ -1680,13 +1711,14 @@ declare %private function viewItem:namedEntityTitleNoLink($entity) {
 };
 
 declare %private function viewItem:namedEntityPerson($entity) {
-	(
+	let $nodes := $entity/node()
+	return (
 		if ($entity/@ref) then
 			<a xmlns="http://www.w3.org/1999/xhtml" href="{ viewItem:reflink($entity/@ref) }">
-				{ viewItem:entity-display($entity, $entity/node()) }
+				{ viewItem:entity-html($entity, $nodes) }
 			</a>
 		else
-			viewItem:TEI2HTML($entity/node()),
+			viewItem:TEI2HTML($nodes),
 		" ",
 		if ($entity/@role) then
 			<sup>{ concat("(", $entity/@role, ")") }</sup>
@@ -1697,33 +1729,42 @@ viewItem:TEI2HTML($entity/t:note) :) )
 };
 
 (:~
+ : Person named-entity as a non-anchor span (notes rendered as siblings).
  : Same empty-persistent except rule as namedEntityPlace (#323):
  : `node()[not(self::…)]` throws boolean-to-node-set on ref-only elems.
+ : Selected nodes go through `entity-html` (empty → catalog).
+ : Public for XQSuite (same reason as namedEntityPlace).
+ : @see viewItem:entity-html
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/323
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
  :)
-declare %private function viewItem:namedEntityPersonNoLink($entity) {
-	(
-		<span
-			xmlns="http://www.w3.org/1999/xhtml"
-			class="persName"
-			property="http://purl.org/dc/elements/1.1/relation"
-			resource="{ viewItem:reflink($entity/@ref) }"
-		>{ viewItem:entity-display($entity, $entity/node() except $entity/t:note) }</span>,
-		if ($entity/@role) then
-			string($entity/@role)
+declare function viewItem:namedEntityPersonNoLink($entity) {
+	let $nodes := $entity/node() except $entity/t:note
+	return (
+		(
+			<span
+				xmlns="http://www.w3.org/1999/xhtml"
+				class="persName"
+				property="http://purl.org/dc/elements/1.1/relation"
+				resource="{ viewItem:reflink($entity/@ref) }"
+			>{ viewItem:entity-html($entity, $nodes) }</span>,
+			if ($entity/@role) then
+				string($entity/@role)
+			else (
+			)
+		),
+		" ",
+		viewItem:TEI2HTML($entity/t:note),
+		" ",
+		if ($entity/@evidence) then
+			concat(" (", $entity/@evidence, ")")
+		else (
+		),
+		" ",
+		if ($entity/@cert = "low") then
+			"?"
 		else (
 		)
-	),
-	" ",
-	viewItem:TEI2HTML($entity/t:note),
-	" ",
-	if ($entity/@evidence) then
-		concat(" (", $entity/@evidence, ")")
-	else (
-	),
-	" ",
-	if ($entity/@cert = "low") then
-		"?"
-	else (
 	)
 };
 
@@ -1737,8 +1778,10 @@ declare %private function viewItem:namedEntityPersonNoLink($entity) {
  : Inline children use `except` rather than `node()[not(self::…)]`: on empty
  : persistent placeNames (ref only, no text — common once enrich-titles is off)
  : the filter form throws "cannot convert xs:boolean('true') to a node set".
+ : Inline nodes go through `entity-html` (empty → catalog; see that xqdoc).
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/273
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/323
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
  :)
 declare function viewItem:namedEntityPlace($entity) {
 	let $nested := $entity/(t:country | t:region | t:settlement | t:placeName)
@@ -1750,7 +1793,7 @@ declare function viewItem:namedEntityPlace($entity) {
 		else (
 		),
 		<a xmlns="http://www.w3.org/1999/xhtml" href="{ viewItem:reflink($entity/@ref) }">
-			{ viewItem:entity-display($entity, $inline) }
+			{ viewItem:entity-html($entity, $inline) }
 		</a>,
 		if (exists($nested)) then (
 			" ", viewItem:TEI2HTML($nested)
@@ -4799,10 +4842,13 @@ declare %templates:wrap function viewItem:personSidebarNamesList($node as node()
 			}
 			{ viewItem:TEI2HTML($name/t:roleName) }
 			{
-				(: except — not node()[not(self::…)]: empty persistent persNames (#323) :)
+				(:
+				 : except — not node()[not(self::…)]: empty persistent persNames (#323).
+				 : entity-html — catalog when empty (#313 / empty-persistent NPE).
+				 :)
 				let $inline := $name/node() except $name/t:roleName
 				return if ($name/@ref) then
-					<a href="{ $name/@ref }" target="_blank">{ viewItem:TEI2HTML($inline) }</a>
+					<a href="{ $name/@ref }" target="_blank">{ viewItem:entity-html($name, $inline) }</a>
 				else (
 					viewItem:TEI2HTML($inline), " "
 				)

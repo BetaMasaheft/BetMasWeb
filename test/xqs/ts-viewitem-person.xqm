@@ -19,6 +19,7 @@ declare namespace t = "http://www.tei-c.org/ns/1.0";
 declare namespace xmldb = "http://exist-db.org/xquery/xmldb";
 
 import module namespace viewItem = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/viewItem" at "../../modules/viewItem.xqm";
+import module namespace catalog = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/catalog" at "../../modules/catalog.xqm";
 
 (: Persistent empty persName — in-memory constructors do not reproduce #323. :)
 declare variable $tsviperson:empty-pn-col := "/db/apps/BetMasWeb/test/_emptyPersName";
@@ -130,9 +131,11 @@ declare %test:assertXPath("contains($result, 'class=&quot;w3-hide&quot;')") func
 };
 
 (:~
- : Empty persistent persName in the person sidebar used to throw
- : boolean-to-node-set on `$name/node()[not(self::t:roleName)]`.
+ : Empty persistent persName in the person sidebar: `except` avoids
+ : boolean-to-node-set (#323); sidebar must use entity-html so catalog
+ : fills ref-only names (same hole as namedEntityPlace).
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/323
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
  :)
 declare %test:setUp function tsviperson:empty-pn-setUp() {
 	if (xmldb:collection-available($tsviperson:empty-pn-col)) then
@@ -149,7 +152,7 @@ declare %test:setUp function tsviperson:empty-pn-setUp() {
 					<titleStmt><title>empty persName fixture</title></titleStmt>
 					<publicationStmt><p>test</p></publicationStmt>
 					<sourceDesc>
-						<listPerson><person><persName ref="https://betamasaheft.eu/PRS0000Empty" /></person></listPerson>
+						<listPerson><person><persName ref="https://betamasaheft.eu/PRS1854Amdase" /></person></listPerson>
 					</sourceDesc>
 				</fileDesc>
 			</teiHeader>
@@ -166,7 +169,10 @@ declare %test:tearDown function tsviperson:empty-pn-tearDown() {
 };
 
 declare %test:assertTrue function tsviperson:empty-persistent-persname-sidebar-without-boolean-error() {
+	(: Render before catalog:label — prior label calls mask empty-persistent holes. :)
 	let $item := collection($tsviperson:empty-pn-col)//t:TEI[@xml:id = "PRSTESTempty"]
 	let $html := <wrap>{ viewItem:personSidebarNamesList(<ul />, map {"item": $item}) }</wrap>
-	return exists($html//*:a)
+	let $serialized := serialize($html)
+	let $expected := normalize-space(string(catalog:label("PRS1854Amdase")))
+	return exists($html//*:a) and string-length($expected) gt 0 and contains($serialized, $expected)
 };
