@@ -1,0 +1,30 @@
+test/xqs/ts-expand-titles.xqm
+  s_6e00cd0a4b2b67::t_e17b3dc27d9c1b 57-58
+  s_6e00cd0a4b2b67::t_106d7abc4057a4 63
+test/xqs/ts-dts-titles-off.xqm
+  s_6e00cd0a4b2b67::t_e9553041ab33a7 8
+  s_6e00cd0a4b2b67::t_da72010f55aedc 56-60
+  s_6e00cd0a4b2b67::t_400615263da058 18,22
+  s_6e00cd0a4b2b67::t_6991b91be943de 38-39,47-50,52
+  s_6e00cd0a4b2b67::t_9ba2549f9257bb 23
+test/xqs/ts-title-cache.xqm
+  s_6e00cd0a4b2b67::t_f552c707c2a8dd 217-221
+test/xqs/ts-expand-rng-residuals.xqm
+  s_6e00cd0a4b2b67::t_e7e35785a4f2ce 150-151,157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aaf3200c938b8a969b3a969f1f6aeaae3f6bf5f7",
+  "prompts": {},
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "default"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
