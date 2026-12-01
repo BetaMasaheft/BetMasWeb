@@ -147,10 +147,10 @@ declare %test:assertTrue function tsviplace:loc2380-corresp-namedentity-no-neste
 
 (:~
  : Empty persistent placeName (ref only): `except` avoids boolean-to-node-set
- : (#323); `entity-display` must short-circuit `empty($nodes)` before any
- : step or eXist NPEs (#322 regression). Stored node required — in-memory
- : empties do not hit the hole. Fixture id may lack a catalog label; assert
- : the link survives, not the label text.
+ : (#323); `entity-html` must take empty `$inline` (catalog) so eXist does not
+ : NPE (#322 / #326). Stored node required — in-memory empties do not hit the
+ : hole. Fixture id may lack a catalog label; assert the link survives, not
+ : the label text.
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/323
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
  :)

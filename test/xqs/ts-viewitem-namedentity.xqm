@@ -3,9 +3,9 @@ xquery version "3.1" encoding "UTF-8";
 (:~
  : Named-entity HTML resolves labels via catalog when expand leaves empty
  : ref-attribute text (assemble-only / enrich-titles off).
- : In-memory empties are not enough: eXist empty-*persistent* nodes NPE inside
- : `entity-display` unless `empty($nodes)` short-circuits before any step.
- : @see viewItem:entity-display
+ : In-memory empties are not enough: eXist empty-*persistent* nodes NPE unless
+ : call sites go through `entity-html` (empty → catalog; nonempty via lookup).
+ : @see viewItem:entity-html
  : @see catalog:label
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/323
@@ -107,10 +107,10 @@ declare %test:assertTrue function tsvine:person-keeps-baked-text-when-present() 
 };
 
 (:~
- : Stored empty placeName (ref only): must not NPE in entity-display, and must
+ : Stored empty placeName (ref only): must not NPE in entity-html, and must
  : still resolve the catalog label. In-memory empties alone miss this hole.
  : @see viewItem:namedEntityPlace
- : @see viewItem:entity-display
+ : @see viewItem:entity-html
  :)
 declare %test:assertTrue function tsvine:persistent-empty-place-uses-catalog-label() {
 	(: Render before catalog:label — a prior label call masks the empty-persistent NPE. :)
@@ -121,9 +121,9 @@ declare %test:assertTrue function tsvine:persistent-empty-place-uses-catalog-lab
 };
 
 (:~
- : Stored empty persName via TEI2HTML → namedEntityPerson → entity-display.
+ : Stored empty persName via TEI2HTML → namedEntityPerson → entity-html.
  : @see viewItem:TEI2HTML
- : @see viewItem:entity-display
+ : @see viewItem:entity-html
  :)
 declare %test:assertTrue function tsvine:persistent-empty-person-uses-catalog-label() {
 	let $el := collection($tsvine:empty-col)//t:persName[@ref][empty(node())]
@@ -133,13 +133,26 @@ declare %test:assertTrue function tsvine:persistent-empty-person-uses-catalog-la
 };
 
 (:~
- : Stored empty title via TEI2HTML → namedEntityTitle → entity-display.
+ : Stored empty title via TEI2HTML → namedEntityTitle → entity-html.
  : @see viewItem:TEI2HTML
- : @see viewItem:entity-display
+ : @see viewItem:entity-html
  :)
 declare %test:assertTrue function tsvine:persistent-empty-title-uses-catalog-label() {
 	let $el := collection($tsvine:empty-col)//t:title[@ref][empty(node())]
 	let $html := tsvine:html(viewItem:TEI2HTML($el))
 	let $expected := normalize-space(string(catalog:label("LIT1960Mashaf")))
+	return contains($html, $expected) and string-length($expected) gt 0
+};
+
+(:~
+ : Stored empty persName via namedEntityPersonNoLink (except note + entity-html).
+ : Belt-and-suspenders for the NoLink span path (same gate as linked person).
+ : @see viewItem:namedEntityPersonNoLink
+ : @see viewItem:entity-html
+ :)
+declare %test:assertTrue function tsvine:persistent-empty-person-nolink-uses-catalog-label() {
+	let $el := collection($tsvine:empty-col)//t:persName[@ref][empty(node())]
+	let $html := tsvine:html(viewItem:namedEntityPersonNoLink($el))
+	let $expected := normalize-space(string(catalog:label("PRS1854Amdase")))
 	return contains($html, $expected) and string-length($expected) gt 0
 };

@@ -132,7 +132,7 @@ declare %test:assertXPath("contains($result, 'class=&quot;w3-hide&quot;')") func
 
 (:~
  : Empty persistent persName in the person sidebar: `except` avoids
- : boolean-to-node-set (#323); sidebar must use entity-display so catalog
+ : boolean-to-node-set (#323); sidebar must use entity-html so catalog
  : fills ref-only names (same hole as namedEntityPlace).
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/323
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313

@@ -1729,11 +1729,16 @@ viewItem:TEI2HTML($entity/t:note) :) )
 };
 
 (:~
+ : Person named-entity as a non-anchor span (notes rendered as siblings).
  : Same empty-persistent except rule as namedEntityPlace (#323):
  : `node()[not(self::…)]` throws boolean-to-node-set on ref-only elems.
  : Selected nodes go through `entity-html` (empty → catalog).
+ : Public for XQSuite (same reason as namedEntityPlace).
+ : @see viewItem:entity-html
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/323
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
  :)
-declare %private function viewItem:namedEntityPersonNoLink($entity) {
+declare function viewItem:namedEntityPersonNoLink($entity) {
 	let $nodes := $entity/node() except $entity/t:note
 	return (
 		(
@@ -4839,7 +4844,7 @@ declare %templates:wrap function viewItem:personSidebarNamesList($node as node()
 			{
 				(:
 				 : except — not node()[not(self::…)]: empty persistent persNames (#323).
-				 : Call-site empty → catalog; else entity-display (#313 / NPE hole).
+				 : entity-html — catalog when empty (#313 / empty-persistent NPE).
 				 :)
 				let $inline := $name/node() except $name/t:roleName
 				return if ($name/@ref) then
