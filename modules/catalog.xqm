@@ -179,18 +179,23 @@ declare %private function catalog:bare-id($ref as xs:string?) as xs:string? {
 
 (:~
  : Place/country label for a location ref attribute. Prefer expanded then raw
- : TEI via selectors:place-name — do not re-enter catalog:record-label (eXist
- : NPE on nested public call from mss-label).
- : Not titles:decidePlaceNameSource (no list mutation).
+ : TEI via selectors:place-name; else places:label (placeNamesLabels / external
+ : wd / gn / pleiades - process cache only, no list mutation).
+ : Do not re-enter catalog:record-label (eXist NPE on nested public call from
+ : mss-label). Not titles:decidePlaceNameSource.
  :)
 declare %private function catalog:loc-label-from-ref($ref as xs:string?) as xs:string? {
 	let $id := catalog:bare-id($ref)
 	return if (empty($id)) then (
 	) else
 		let $tei := ((collection($config:data-root)/id($id))[self::t:TEI][1], ($catalog:raw/id($id))[self::t:TEI][1])[1]
-		let $label := if (empty($tei)) then (
+		let $from-tei := if (empty($tei)) then (
 		) else
 			normalize-space(string(selectors:place-name($tei)))
+		let $label := if ($from-tei) then
+			$from-tei
+		else
+			normalize-space(string(places:label($id)))
 		return if ($label = "") then (
 		) else
 			$label
@@ -204,8 +209,13 @@ declare %private function catalog:loc-label-from-ref($ref as xs:string?) as xs:s
  :)
 declare %private function catalog:mss-label($resource as element(t:TEI)) as xs:string? {
 	let $repository-id := catalog:bare-id(string(($resource//t:repository/@ref)[1]))
-	let $from-list := $catalog:institutions//t:item[@xml:id = $repository-id][1]
-	let $ins-tei := ($catalog:raw/id($repository-id))[self::t:TEI][1]
+	(: Empty id() keys throw on range index — skip lookups when no repository ref. :)
+	let $from-list := if (empty($repository-id)) then (
+	) else
+		$catalog:institutions//t:item[@xml:id = $repository-id][1]
+	let $ins-tei := if (empty($repository-id)) then (
+	) else
+		($catalog:raw/id($repository-id))[self::t:TEI][1]
 	let $repository-name := if ($from-list) then
 		normalize-space(string($from-list))
 	else if ($ins-tei) then

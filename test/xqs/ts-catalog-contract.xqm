@@ -540,3 +540,21 @@ declare %test:assertTrue function tscatalog:record-label-mss-settlement-ref() as
 		let $label := normalize-space(catalog:record-label("AG00001"))
 		return contains($label, "ʿAdwā") and not(contains($label, "No location record"))
 };
+
+(:~
+ : Institution settlement may be an external place ref (wd, gn, or pleiades)
+ : with no TEI - resolve via places:label / placeNamesLabels (Bodleian to Oxford).
+ : Soft-pass if that corpus slice is missing.
+ : @see catalog:loc-label-from-ref
+ :)
+declare %test:assertTrue function tscatalog:record-label-mss-settlement-wd-ref() as xs:boolean {
+	if (
+		empty(collection("/db/apps/expanded")/id("BDLlaudor204")) or
+			empty(collection("/db/apps/BetMasData")/id("INS0312BDL")) or
+			empty(doc("/db/apps/lists/placeNamesLabels.xml")//t:item[@corresp = "wd:Q34217"])
+	) then
+		true()
+	else
+		let $label := normalize-space(catalog:record-label("BDLlaudor204"))
+		return starts-with($label, "Oxford,") and not(contains($label, "No location record"))
+};
