@@ -1245,8 +1245,8 @@ div.chapterText {
 	padding: 0 !important;
 }
 
-.rend { 
-    display: inline !important;
+.rend {
+	display: inline !important;
 }
 
 .word {
@@ -1255,15 +1255,15 @@ div.chapterText {
 
 /* --- A: Rubric Ends Mid-Word (ነባ</hi>ቤ፡) --- */
 .word.is-split-end {
-    margin-right: 0 !important; 
+	margin-right: 0 !important;
 }
 /* Strip any left offset on the piece right next to it */
 .word.is-split-end + .word {
-    margin-left: 0 !important;
+	margin-left: 0 !important;
 }
 /* ---  B: Rubric Opens Mid-Word (ነባ<hi>ቤ፡</hi>) --- */
 .word.is-split-end + .rubric {
-    margin-left: -0.35em !important; 
+	margin-left: -0.35em !important;
 }
 
 .version {
@@ -1819,10 +1819,10 @@ span.encircled {
 }
 
 span.negative {
-    background-color: #222; 
-    color: #fff;            
-    padding: 0 0.15em;     
-    border-radius: 2px;
+	background-color: #222;
+	color: #fff;
+	padding: 0 0.15em;
+	border-radius: 2px;
 }
 
 h4.toptitle {
