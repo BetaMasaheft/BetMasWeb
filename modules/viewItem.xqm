@@ -806,7 +806,14 @@ declare %private function viewItem:worktitle($t) {
 	</li>
 };
 
-declare %private function viewItem:placename($name) {
+(:~
+ : Authority place name list item. With a ref attribute, link body goes through
+ : entity-html (catalog when empty — titles-off leftover).
+ : Public for XQSuite.
+ : @see viewItem:entity-html
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
+ :)
+declare function viewItem:placename($name) {
 	let $id := string($name/@xml:id)
 	let $cors := $name/parent::t:place/t:placeName[substring-after(@corresp, "#") = $id]
 	let $count := count($cors)
@@ -818,7 +825,9 @@ declare %private function viewItem:placename($name) {
 			else (
 			),
 			if ($name/@ref) then
-				<a href="{ $config:appUrl }/{ viewItem:URI2ID($name/@ref) }" target="_blank">{ $name/text() }</a>
+				<a href="{ $config:appUrl }/{ viewItem:URI2ID($name/@ref) }" target="_blank">
+					{ viewItem:entity-html($name, $name/node()) }
+				</a>
 			else
 				viewItem:TEI2HTML($name/node()),
 			viewItem:sup($name),
@@ -839,7 +848,14 @@ declare %private function viewItem:placename($name) {
 	</li>
 };
 
-declare %private function viewItem:persname($name) {
+(:~
+ : Authority person name list item. With a ref attribute, link body goes through
+ : entity-html (catalog when empty — titles-off leftover).
+ : Public for XQSuite.
+ : @see viewItem:entity-html
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
+ :)
+declare function viewItem:persname($name) {
 	let $id := string($name/@xml:id)
 	let $parent := $name/parent::t:person | $name/parent::t:persGroup
 	let $cors := $parent/t:persName[substring-after(@corresp, "#") = $id]
@@ -852,7 +868,9 @@ declare %private function viewItem:persname($name) {
 			else (
 			),
 			if ($name/@ref) then
-				<a href="{ $config:appUrl }/{ viewItem:URI2ID($name/@ref) }" target="_blank">{ $name/text() }</a>
+				<a href="{ $config:appUrl }/{ viewItem:URI2ID($name/@ref) }" target="_blank">
+					{ viewItem:entity-html($name, $name/node()) }
+				</a>
 			else
 				viewItem:TEI2HTML($name/node()),
 			viewItem:sup($name),
@@ -3206,7 +3224,13 @@ declare %private function viewItem:qelement($node as element(t:q)) {
 		</p>
 };
 
-declare %private function viewItem:repository($node as element(t:repository)) {
+(:~
+ : Manuscript repository chip. Link body via entity-html (catalog when empty).
+ : Public for XQSuite.
+ : @see viewItem:entity-html
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
+ :)
+declare function viewItem:repository($node as element(t:repository)) {
 	<a
 		class="w3-tag w3-gray w3-margin-top"
 		href="{ viewItem:entityHref($node/@ref) }"
@@ -3214,7 +3238,7 @@ declare %private function viewItem:repository($node as element(t:repository)) {
 		resource="{ $node/@ref }"
 		role="button"
 		target="_blank"
-	>{ $node/text() }</a>
+	>{ viewItem:entity-html($node, $node/node()) }</a>
 };
 
 declare %private function viewItem:roleName($node as element(t:roleName)) {
