@@ -1,0 +1,33 @@
+test/xqs/ts-viewitem-person.xqm
+  s_6e00cd0a4b2b67::t_788b94805a039b 135
+test/xqs/ts-viewitem-namedentity.xqm
+  s_6e00cd0a4b2b67::t_9c473b818b57c6 110,113,124,126,136,138,146-156
+  s_6e00cd0a4b2b67::t_0bdbef52031f73 6-8
+  s_6e00cd0a4b2b67::t_07301beea9f6c3 157-158
+modules/viewItem.xqm
+  s_6e00cd0a4b2b67::t_75c45de6fc6cfe 1732,1736-1739,1741
+  s_6e00cd0a4b2b67::t_6d96e3c6c22048 4847
+test/xqs/ts-viewitem-place.xqm
+  s_6e00cd0a4b2b67::t_a6f501280daf49 150-153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "93d03d1199774a6415716b7a6a74db38d2982024",
+  "prompts": {},
+  "humans": {
+    "h_ff0005bef58c9d": {
+      "author": "duncdrum <d.paterson@me.com>"
+    }
+  },
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "default"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
