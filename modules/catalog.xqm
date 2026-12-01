@@ -152,15 +152,15 @@ declare function catalog:record-label($id as xs:string) as xs:string? {
 				catalog:mss-label($resource)
 			case "place"
 			case "ins" return
-				string(selectors:place-name($resource))
+				selectors:place-name($resource)
 			case "pers" return
-				string(selectors:person-name($resource))
+				normalize-space(string((selectors:person-name($resource))[1]))
 			case "work"
 			case "nar"
 			case "studies" return
-				string(selectors:work-title($resource))
+				normalize-space(string((selectors:work-title($resource))[1]))
 			default return
-				string(($resource//t:titleStmt/t:title[normalize-space(.) ne ""])[1])
+				normalize-space(string(($resource//t:titleStmt/t:title[normalize-space(.) ne ""])[1]))
 		let $label := normalize-space($raw)
 		return if ($label = "" or starts-with($label, "No item:") or starts-with($label, "More than 1 ")) then (
 		) else

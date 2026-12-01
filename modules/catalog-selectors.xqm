@@ -13,23 +13,27 @@ declare function selectors:normalize($nodes as node()*) as xs:string {
 	normalize-space(string-join($nodes/string()))
 };
 
-declare function selectors:place-name($resource as node()) {
-	let $place := $resource//t:place
+(:~
+ : Single display string. TitleStmt fallback must pin [1]: place/ins TEIs
+ : without t:place can carry multiple title children (bake XPTY0004 via string()).
+ :)
+declare function selectors:place-name($resource as node()) as xs:string? {
+	let $place := ($resource//t:place)[1]
 	let $normalized := $place/t:placeName[@corresp = "#n1"][@type = "normalized"]
 	let $english := $place/t:placeName[@corresp = "#n1"][@xml:lang = "en"]
 	let $main := $place/t:placeName[@type = "main"]
 	return if ($main) then
-		string-join($main/text())
+		normalize-space(string-join($main/text()))
 	else if ($normalized) then
 		normalize-space(string-join($normalized/text(), " "))
 	else if ($english) then
 		normalize-space(string-join($english/text(), " "))
-	else if ($place/t:placeName[@xml:id]) then
-		normalize-space($place/t:placeName[@xml:id = "n1"]/text())
-	else if ($place/t:placeName[text()][1]) then
-		normalize-space($place/t:placeName[text()][1]/text())
+	else if ($place/t:placeName[@xml:id = "n1"]) then
+		normalize-space(string(($place/t:placeName[@xml:id = "n1"])[1]))
+	else if ($place/t:placeName[normalize-space(.) ne ""]) then
+		normalize-space(string(($place/t:placeName[normalize-space(.) ne ""])[1]))
 	else
-		$resource//t:titleStmt/t:title[text()]/text()
+		normalize-space(string(($resource//t:titleStmt/t:title[normalize-space(.) ne ""])[1]))
 };
 
 declare function selectors:person-name($resource as node()) {

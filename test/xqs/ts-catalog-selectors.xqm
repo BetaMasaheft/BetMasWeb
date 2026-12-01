@@ -57,6 +57,18 @@ declare %test:assertEquals("RIÉ 7") function tsselectors:inscription-multi-idno
 };
 
 (:~
+ : Place/ins without t:place can have multiple titleStmt/title children.
+ : Returning both text nodes made catalog:record-label string() XPTY0004.
+ :)
+declare %test:assertEquals("First place title") function tsselectors:place-name-multi-title-takes-first() {
+	selectors:place-name(
+		<TEI xmlns="http://www.tei-c.org/ns/1.0" type="place" xml:id="LOC6533DabraSahayQwe">
+			<titleStmt><title xml:lang="en">First place title</title><title xml:lang="gez">ሁለተኛ</title></titleStmt>
+		</TEI>
+	)
+};
+
+(:~
  : Same fragment through the former unprefixed predicate: no match, so the
  : old code fell through to the repository branch. Kept as an explicit record
  : of what the corpus-wide label change replaced.
