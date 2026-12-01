@@ -3028,15 +3028,19 @@ declare %private function viewItem:forename($node as element(t:forename)) {
 
 declare %private function viewItem:hi($node as element(t:hi)) {
 	if ($node/@rend = "ligature") then
-		<span style="border-top:1px solid">{ viewItem:TEI2HTML($node/node()) }</span>
+		<span class="rend" style="border-top:1px solid">{ viewItem:TEI2HTML($node/node()) }</span>
 	else if ($node/@rend = "apices") then
-		<sup>{ viewItem:TEI2HTML($node/node()) }</sup>
+		<sup class="rend">{ viewItem:TEI2HTML($node/node()) }</sup>
 	else if ($node/@rend = "underline") then
-		<u>{ viewItem:TEI2HTML($node/node()) }</u>
+		<u class="rend">{ viewItem:TEI2HTML($node/node()) }</u>
 	else if ($node/@rend = "rubric") then
-		<span class="rubric">{ viewItem:TEI2HTML($node/node()) }</span>
+		<span class="rend rubric">{ viewItem:TEI2HTML($node/node()) }</span>
 	else if ($node/@rend = "encircled") then
-		<span class="encircled">{ viewItem:TEI2HTML($node/node()) }</span>
+		<span class="rend encircled">{ viewItem:TEI2HTML($node/node()) }</span>
+	else if ($node/@rend = "negative") then
+		<span class="rend negative">{ viewItem:TEI2HTML($node/node()) }</span>
+	else if ($node/@rend = "reversed") then
+		<span class="rend reversed">{ viewItem:TEI2HTML($node/node()) }</span>
 	else
 		viewItem:TEI2HTML($node/node())
 };
@@ -4325,12 +4329,35 @@ declare function viewItem:TEI2HTML($nodes) {
 };
 
 declare %private function viewItem:tokenize-text($node) {
-	let $lang := string(($node/ancestor-or-self::t:*[@xml:lang][1])/@xml:lang)
-	return if (contains($node, "፡") and not($lang = "am") and not($lang = "ti")) then
-		for $w in tokenize(normalize-space($node), "\s")
-		return (<span class="word">{ $w }</span>)
-	else
+	let $tei := $node/ancestor::t:TEI
+	let $isInsideMsItem := exists($node/ancestor::t:msItem)
+	return if ($isInsideMsItem and $tei and count($tei//t:msItem) gt 100) then
 		$node
+	else
+		let $lang := string(($node/ancestor-or-self::t:*[@xml:lang][1])/@xml:lang)
+		return if (contains($node, "፡") and not($lang = "am") and not($lang = "ti")) then
+			let $tokens := tokenize(normalize-space($node), "\s")
+			let $count := count($tokens)
+			let $endsMidWord := (
+				(: If the raw text node does not end with punctuation or space :)
+				not(matches($node, "[፡።፣፤፥፦፧፨፠\s]$")) and
+					(: And it is immediately followed by a sibling element or text :)
+					(exists($node/following-sibling::node()) or exists($node/parent::t:hi/following-sibling::node()))
+			)
+			for $w at $pos in $tokens
+			let $hasPunctuation := matches($w, "[፡።፣፤፥፦፧፨፠]$")
+			(: It is only a split-end if it's the last token AND the node actually cut mid-word :)
+			let $isSplitEnd := ($pos = $count and $endsMidWord)
+			let $class := concat(
+				"word",
+				if ($isSplitEnd) then
+					" is-split-end"
+				else
+					""
+			)
+			return (<span class="{ $class }">{ $w }</span>)
+		else
+			$node
 };
 
 declare %private function viewItem:standards($item) {
