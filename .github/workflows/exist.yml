@@ -12,12 +12,50 @@ concurrency:
   group: betmasweb-ci-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
-jobs:
-  build:
-    runs-on: ubuntu-24.04
-    # Image + bats + XQSuite + oracle (≤55m) + Cypress; headroom if corpus grows.
-    timeout-minutes: 120
+# One image bake, then three suite jobs in parallel (each brings up its own
+# stack from the shared GHA Buildx cache). Aggregator job `build` keeps the
+# historical required-check name.
+env:
+  EXIST_CACHE_SCOPE: exist-${{ github.sha }}
 
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: betmas-bot
+          password: ${{ secrets.BOT_CONTAINER_PAT }}
+
+      - name: Write seed.xq
+        run: printf '%s\n' "$SEED_XQ" > docker/seed.xq
+        env:
+          SEED_XQ: ${{ secrets.SEED_XQ }}
+
+      # Prove the image builds and warm the per-SHA GHA cache. Suite jobs
+      # rebuild with load:true from this scope (near-instant when cache hits).
+      - name: Build eXist image (cache warm)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          tags: betmasweb-exist:local
+          load: true
+          cache-from: type=gha,scope=${{ env.EXIST_CACHE_SCOPE }}
+          cache-to: type=gha,mode=max,scope=${{ env.EXIST_CACHE_SCOPE }}
+          secret-files: seed=docker/seed.xq
+
+  xqsuite:
+    name: smoke + XQSuite
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -35,58 +73,51 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - uses: docker/setup-buildx-action@v4
-
-      # betmas-data is a private ghcr.io package; pulling needs auth too.
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v4
+      - name: Bring up exist CI stack
+        uses: ./.github/actions/exist-ci-stack
         with:
-          registry: ghcr.io
-          username: betmas-bot
-          password: ${{ secrets.BOT_CONTAINER_PAT }}
-
-      # Configure under Settings -> Secrets -> Actions as SEED_XQ
-      # (see docker/seed.xq.example).
-      - name: Write seed.xq
-        run: printf '%s\n' "$SEED_XQ" > docker/seed.xq
-        env:
-          SEED_XQ: ${{ secrets.SEED_XQ }}
-
-      # Builds BetMasService + parser from source and layers them + this
-      # repo's own package onto the published betmas-data base.
-      - name: Build eXist image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          tags: betmasweb-exist:local
-          load: true
-          cache-from: type=gha,scope=exist
-          cache-to: type=gha,mode=max,scope=exist
-          secret-files: seed=docker/seed.xq
-
-      - name: Start the stack
-        run: docker compose up -d
-
-      - name: Wait for eXist to start
-        timeout-minutes: 2
-        run: |
-          until docker logs exist 2>&1 | grep -q "Server has started"; do
-            echo "Still waiting..."
-            sleep 2
-          done
-          # Bounded settle sleep, not a wait-for-healthy loop.
-          sleep 15
+          bot-container-pat: ${{ secrets.BOT_CONTAINER_PAT }}
+          seed-xq: ${{ secrets.SEED_XQ }}
+          cache-scope: ${{ env.EXIST_CACHE_SCOPE }}
 
       - name: Run bats smoke tests
         run: bats --tap test/*.bats
 
-      # Runner + suites ship in the xar (build.xml).
       - name: Run XQSuite (node:test + xqSuite.js)
         env:
           EXISTDB_USER: admin
           EXISTDB_PASS: ""
           XQS_URL: http://127.0.0.1:8080/exist/rest/db/apps/BetMasWeb/test/xqs/test-runner.xq
         run: npm run test:xqsuite
+
+      - name: Show eXist logs on failure
+        if: failure()
+        run: docker logs exist
+
+  oracle:
+    name: catalog oracle
+    needs: image
+    runs-on: ubuntu-24.04
+    # Image rebuild from cache + oracle ≤55m; headroom if corpus grows.
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Bring up exist CI stack
+        uses: ./.github/actions/exist-ci-stack
+        with:
+          bot-container-pat: ${{ secrets.BOT_CONTAINER_PAT }}
+          seed-xq: ${{ secrets.SEED_XQ }}
+          cache-scope: ${{ env.EXIST_CACHE_SCOPE }}
 
       # REST on :8080 only (compose publishes that port). Curl max-time must stay
       # under this step budget so the job fails with a gate result, not a hung curl.
@@ -110,6 +141,34 @@ jobs:
           path: test/catalog-oracle-result.json
           if-no-files-found: ignore
 
+      - name: Show eXist logs on failure
+        if: failure()
+        run: docker logs exist
+
+  cypress:
+    name: Cypress
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Bring up exist CI stack
+        uses: ./.github/actions/exist-ci-stack
+        with:
+          bot-container-pat: ${{ secrets.BOT_CONTAINER_PAT }}
+          seed-xq: ${{ secrets.SEED_XQ }}
+          cache-scope: ${{ env.EXIST_CACHE_SCOPE }}
+
       - name: Run Cypress tests
         uses: cypress-io/github-action@v7
         with:
@@ -125,3 +184,19 @@ jobs:
         with:
           name: cypress-screenshots
           path: test/cypress/screenshots/
+
+  # Historical required-check name. Fails the workflow if any suite failed/cancelled.
+  build:
+    name: build
+    needs: [xqsuite, oracle, cypress]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require all exist suites
+        run: |
+          echo "xqsuite=${{ needs.xqsuite.result }}"
+          echo "oracle=${{ needs.oracle.result }}"
+          echo "cypress=${{ needs.cypress.result }}"
+          test "${{ needs.xqsuite.result }}" = "success"
+          test "${{ needs.oracle.result }}" = "success"
+          test "${{ needs.cypress.result }}" = "success"
