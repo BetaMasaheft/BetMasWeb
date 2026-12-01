@@ -50,4 +50,3 @@ jobs:
     with:
       extra-packages: monex
       extra-xars-artifact: betmasweb-extra-xars
-
