@@ -34,7 +34,12 @@ When `CATALOG_BACKEND_EXPTIT=catalog`:
 - `expand:file` / `expand:backfillTitleCache` do **not** write
   `lists/titleCache.xml` (`expand:writes-title-cache()`).
 - `catalog:resolve-label` (catalog backend) ignores `titleCache.xml` and
-  prefers `/db/apps/catalogs/labels.xml`, then expanded `title[@type=full]`.
+  prefers `/db/apps/catalogs/labels.xml`, then `catalog:record-label`
+  (structural selectors over expanded TEI; `catalog:full-title` is an alias).
+  Manuscript labels need institutions list / BetMasData institution TEI.
+  Place for mss labels: settlement/country text, else ref via TEI `id()` +
+  `selectors:place-name`, else `places:label` (`placeNamesLabels` / process
+  cache for listed `wd` / `gn` / `pleiades` — no list mutation on bake).
 - `lists:title-lookup-map()` returns empty so form/facet batch paths fall
   through to `exptit` / catalog instead of serving a stale cache map.
 

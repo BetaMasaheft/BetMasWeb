@@ -13,23 +13,27 @@ declare function selectors:normalize($nodes as node()*) as xs:string {
 	normalize-space(string-join($nodes/string()))
 };
 
-declare function selectors:place-name($resource as node()) {
-	let $place := $resource//t:place
+(:~
+ : Single display string. TitleStmt fallback must pin [1]: place/ins TEIs
+ : without t:place can carry multiple title children (bake XPTY0004 via string()).
+ :)
+declare function selectors:place-name($resource as node()) as xs:string? {
+	let $place := ($resource//t:place)[1]
 	let $normalized := $place/t:placeName[@corresp = "#n1"][@type = "normalized"]
 	let $english := $place/t:placeName[@corresp = "#n1"][@xml:lang = "en"]
 	let $main := $place/t:placeName[@type = "main"]
 	return if ($main) then
-		string-join($main/text())
+		normalize-space(string-join($main/text()))
 	else if ($normalized) then
 		normalize-space(string-join($normalized/text(), " "))
 	else if ($english) then
 		normalize-space(string-join($english/text(), " "))
-	else if ($place/t:placeName[@xml:id]) then
-		normalize-space($place/t:placeName[@xml:id = "n1"]/text())
-	else if ($place/t:placeName[text()][1]) then
-		normalize-space($place/t:placeName[text()][1]/text())
+	else if ($place/t:placeName[@xml:id = "n1"]) then
+		normalize-space(string(($place/t:placeName[@xml:id = "n1"])[1]))
+	else if ($place/t:placeName[normalize-space(.) ne ""]) then
+		normalize-space(string(($place/t:placeName[normalize-space(.) ne ""])[1]))
 	else
-		$resource//t:titleStmt/t:title[text()]/text()
+		normalize-space(string(($resource//t:titleStmt/t:title[normalize-space(.) ne ""])[1]))
 };
 
 declare function selectors:person-name($resource as node()) {
@@ -170,18 +174,22 @@ declare function selectors:manuscript-label(
 	$repository-name as xs:string?,
 	$repository-place as xs:string?
 ) as xs:string {
+	(:
+	 : idno may repeat (RIÉ + JE, empty siblings). string() is item()? — pin [1]
+	 : like the repository branch; otherwise labels bake dies with XPTY0004.
+	 :)
 	if ($resource//t:objectDesc[@form = "Inscription"]) then
-		string($resource//t:msIdentifier/t:idno)
+		string(($resource//t:msIdentifier/t:idno)[1])
 	else if ($resource//t:repository/text() = "Lost") then
-		"Lost. " || string($resource//t:msIdentifier/t:idno)
+		"Lost. " || string(($resource//t:msIdentifier/t:idno)[1])
 	else if ($resource//t:repository/@ref and $resource//t:msDesc/t:msIdentifier/t:idno/text()) then
 		normalize-space(
 			($repository-place, "No location record")[1] ||
 				", " ||
 				($repository-name, "No Institution record")[1] ||
 				", " ||
-				string($resource//t:msDesc/t:msIdentifier/t:idno[1])
+				string(($resource//t:msDesc/t:msIdentifier/t:idno)[1])
 		)
 	else
-		"no repository data for " || string($resource/ancestor-or-self::t:TEI/@xml:id)
+		"no repository data for " || string(($resource/ancestor-or-self::t:TEI/@xml:id)[1])
 };
