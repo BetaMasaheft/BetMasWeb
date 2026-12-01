@@ -1,0 +1,26 @@
+.github/workflows/smoke.yml
+  s_6e00cd0a4b2b67::t_ba5e4f54311a39 1,20
+  s_6e00cd0a4b2b67::t_9abcee6283dc98 44-47,53
+.github/workflows/format-check.yml
+  s_6e00cd0a4b2b67::t_1b85049ee5b29c 1,14
+.github/workflows/exist.yml
+  s_6e00cd0a4b2b67::t_a4abb5b7413665 1,23,56,96,99,147,180
+.github/actions/exist-ci-stack/action.yml
+  s_6e00cd0a4b2b67::t_33c170d8c10047 50,54,56-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8d47fa6c191d1ea9bfbfba3e29e1ed8d9f51fc73",
+  "prompts": {},
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "default"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
