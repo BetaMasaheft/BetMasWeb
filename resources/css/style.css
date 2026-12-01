@@ -1245,26 +1245,27 @@ div.chapterText {
 	padding: 0 !important;
 }
 
+.rend {
+	display: inline !important;
+}
+
 .word {
 	margin-right: 0.35em !important; /* Adds a relative space after every word */
 }
 
-/* except when A Word splits when Rubric ENDS*/
-.rubric .word:last-child {
+/* --- A: Rubric Ends Mid-Word (ነባ</hi>ቤ፡) --- */
+.word.is-split-end {
 	margin-right: 0 !important;
 }
-
-.rubric + .word {
+/* Strip any left offset on the piece right next to it */
+.word.is-split-end + .word {
 	margin-left: 0 !important;
 }
+/* ---  B: Rubric Opens Mid-Word (ነባ<hi>ቤ፡</hi>) --- */
+.word.is-split-end + .rubric {
+	margin-left: -0.35em !important;
+}
 
-/* or when B Word splits when Rubric OPENS*/
-.word + .rubric {
-	margin-left: -0.35em;
-}
-.rubric:first-child .word:first-child {
-	margin-left: 0;
-}
 .version {
 	background-color: #e5e6f7;
 }
@@ -1815,6 +1816,13 @@ span.encircled a {
 
 span.encircled {
 	border-style: solid;
+}
+
+span.negative {
+	background-color: #222;
+	color: #fff;
+	padding: 0 0.15em;
+	border-radius: 2px;
 }
 
 h4.toptitle {
