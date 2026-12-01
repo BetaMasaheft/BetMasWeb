@@ -1,8 +1,7 @@
 xquery version "3.1" encoding "UTF-8";
 
 (:~
- : module used by text search query functions to provide alternative
- : strings to the search, based on known homophones.
+ : Resolve editor initials against the shared lists/editors.xml catalogue.
  :
  : @author Pietro Liuzzo
  :)
@@ -11,19 +10,54 @@ module namespace editors = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/ed
 declare namespace test = "http://exist-db.org/xquery/xqsuite";
 declare namespace t = "http://www.tei-c.org/ns/1.0";
 
-declare variable $editors:list := doc("/db/apps/lists/editors.xml")//t:list;
+declare variable $editors:doc := doc("/db/apps/lists/editors.xml");
 
 (:~
- : gets the name of the editor given the initials
+ : Strip whitespace and a leading/embedded hash from an editor key / who value.
  :)
-declare %test:arg("key", "PL") %test:assertEquals("Pietro Maria Liuzzo") function editors:editorKey($key as xs:string) {
-	let $key := replace($key, "#", "")
-	return $editors:list/t:item[@xml:id eq $key]/text()
+declare
+	%test:arg("key", "PL")
+	%test:assertEquals("PL")
+	%test:arg("key", "#PL")
+	%test:assertEquals("PL")
+	%test:arg("key", "  #PL  ")
+	%test:assertEquals("PL")
+function editors:normalize-key($key as xs:string) as xs:string {
+	replace(normalize-space($key), "#", "")
 };
 
 (:~
- : given the user name, returns the initials
+ : Full display name for initials. Empty sequence when unknown.
  :)
-declare %test:arg("key", "Pietro") %test:assertEquals("PL") function editors:editorNames($key as xs:string) {
-	string($editors:list/t:item[@n eq $key]/@xml:id)
+declare
+	%test:arg("key", "PL")
+	%test:assertEquals("Pietro Maria Liuzzo")
+	%test:arg("key", "#PL")
+	%test:assertEquals("Pietro Maria Liuzzo")
+	%test:arg("key", "NOPE")
+	%test:assertEmpty
+function editors:editorKey($key as xs:string) as xs:string? {
+	let $id := editors:normalize-key($key)
+	let $item := if ($id) then
+		$editors:doc/id($id)
+	else (
+	)
+	return if (exists($item)) then
+		normalize-space($item)
+	else (
+	)
+};
+
+(:~
+ : Initials for the short display name (@n). Empty string when unknown
+ : (keeps edit/user callers in xs:string territory).
+ :)
+declare
+	%test:arg("key", "Pietro") %test:assertEquals("PL") %test:arg("key", "NOPE") %test:assertEquals("")
+function editors:editorNames($key as xs:string) as xs:string {
+	let $item := ($editors:doc//t:item[@n eq $key])[1]
+	return if (exists($item)) then
+		string($item/@xml:id)
+	else
+		""
 };
