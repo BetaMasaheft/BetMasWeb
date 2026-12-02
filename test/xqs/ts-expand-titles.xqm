@@ -54,11 +54,12 @@ declare %test:assertEquals("BrownEth14") function tsexpandtit:asTeiTitle-span-co
  : Expanded titleStmt/@type=full must carry seg, never span.
  :)
 declare %test:assertEquals("seg") function tsexpandtit:titleStmt-full-is-seg() {
-	let $out := expand:tei2fulltei($tsexpandtit:tei/t:teiHeader/t:titleStmt, ())
+	(: Opt in: module default enrich-titles is off (Debake Task 6). :)
+	let $out := expand:tei2fulltei($tsexpandtit:tei/t:teiHeader/t:titleStmt, (), map {"enrich-titles": true()})
 	return local-name($out/t:title[@type = "full"]/*[1])
 };
 
 declare %test:assertFalse function tsexpandtit:titleStmt-full-has-no-span() {
-	let $out := expand:tei2fulltei($tsexpandtit:tei/t:teiHeader/t:titleStmt, ())
+	let $out := expand:tei2fulltei($tsexpandtit:tei/t:teiHeader/t:titleStmt, (), map {"enrich-titles": true()})
 	return exists($out//*:span)
 };

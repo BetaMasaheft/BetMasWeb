@@ -98,7 +98,9 @@ declare %test:assertTrue function tsvine:title-empty-ref-uses-catalog-label() {
 };
 
 (:~
- : Non-empty text still wins (enrich-titles still on during transition).
+ : Non-empty text still wins over catalog when present.
+ : @see catalog:label
+ : @see viewItem:entity-display
  :)
 declare %test:assertTrue function tsvine:person-keeps-baked-text-when-present() {
 	let $el := <persName xmlns="http://www.tei-c.org/ns/1.0" ref="{ $tsvine:bm }PRS1854Amdase">BakedName</persName>

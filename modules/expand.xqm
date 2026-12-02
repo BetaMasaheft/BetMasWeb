@@ -38,18 +38,29 @@ declare variable $expand:calendarDesc := doc($config:app-root || "/calendars/cal
 
 (:~
  : When true, expand:file embeds EthioStudies/Zotero biblStruct for bm: ptrs.
- : Default false (Debake Task 2 / #312): keep source ptr/children; serve via catalog:bibl.
- : Override per call via expand:file($path, map { "enrich-bibl": true() }) or ?enrich=bibl.
+ : Default false (Debake Task 2): keep source ptr/children; serve via catalog.
+ : Override per call via expand:file options map or makeExpand ?enrich=bibl.
+ : @see expand:file
+ : @see catalog:bibl
+ : @see batchExpand:enrich-opts
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/312
  :)
 declare variable $expand:enrich-bibl as xs:boolean := false();
 
 (:~
- : When true (default), inject title[@type=full], fill empty @ref text, and
- : fill empty authFile / @corresp t:ref text. URL rewrite of @ref/@corresp stays.
- : When false, title[@type=full] is omitted (not left empty). Override via
- : map { "enrich-titles": false() } on expand:file / tei2fulltei.
+ : When true, inject title type=full, fill empty ref-attribute text, and fill
+ : empty authFile / corresp t:ref text. URL rewrite of ref/corresp stays.
+ : Default false (Debake Task 6): leave empty refs; HTML uses catalog labels.
+ : When false, title type=full is omitted (not left empty). Override via
+ : expand:file / tei2fulltei options map or makeExpand ?enrich=titles.
+ : @see expand:file
+ : @see expand:tei2fulltei
+ : @see expand:ref-enrich-text
+ : @see catalog:label
+ : @see batchExpand:enrich-opts
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
  :)
-declare variable $expand:enrich-titles as xs:boolean := true();
+declare variable $expand:enrich-titles as xs:boolean := false();
 
 declare function expand:enrich-bibl() as xs:boolean {
 	$expand:enrich-bibl
@@ -1120,7 +1131,10 @@ declare function expand:attributes($node, $bibliography, $opts as map(*)) {
 };
 
 (:~
- : Rewrite t:ref @ref / @corresp to URL form (always; not enrich-titles).
+ : Rewrite t:ref ref / corresp attributes to URL form (always; not gated by
+ : enrich-titles).
+ : @see expand:reflike
+ : @see expand:ref-enrich-text
  :)
 declare %private function expand:ref-link-attrs($node as element(t:ref)) {
 	switch (true())
@@ -1134,7 +1148,11 @@ declare %private function expand:ref-link-attrs($node as element(t:ref)) {
 
 (:~
  : Label/text bake for empty t:ref. Gated by enrich-titles. URL rewrite stays
- : in expand:ref-link-attrs. authFile and typed @corresp fills share this flag.
+ : in expand:ref-link-attrs. authFile and typed corresp fills share this flag.
+ : @see $expand:enrich-titles
+ : @see expand:ref-link-attrs
+ : @see expand:printTitleMainID
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
  :)
 declare %private function expand:ref-enrich-text($node as element(t:ref), $opts as map(*)) {
 	if (not(expand:opt-boolean($opts, "enrich-titles", $expand:enrich-titles))) then (

@@ -1,14 +1,19 @@
 xquery version "3.1" encoding "UTF-8";
 
 (:~
- : XQSuite for expand enrich flags (BetMasWeb#312).
- : Default: enrich-bibl off, enrich-titles on. Options map / ?enrich= can
- : turn bibl on or titles off.
+ : XQSuite for expand enrich flags.
+ : Default: enrich-bibl off, enrich-titles off. Options map / ?enrich= can
+ : turn bibl and/or titles on.
  :
  : Prefer assertEmpty / assertExists / assertEquals / assertXPath on the
  : value under test so failures show expected vs $result (not opaque
  : assertTrue on a boolean computed inside the function).
+ : @see $expand:enrich-bibl
+ : @see $expand:enrich-titles
+ : @see batchExpand:enrich-opts
  : @see https://exist-db.org/exist/apps/doc/xqsuite
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/312
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
  :)
 module namespace tsexpenrich = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/ts-expand-enrich-flags";
 
@@ -94,7 +99,7 @@ declare %test:name("default enrich-bibl is off") %test:assertFalse function tsex
 	expand:enrich-bibl()
 };
 
-declare %test:name("default enrich-titles is on") %test:assertTrue function tsexpenrich:default-enrich-titles-on() {
+declare %test:name("default enrich-titles is off") %test:assertFalse function tsexpenrich:default-enrich-titles-off() {
 	expand:enrich-titles()
 };
 
@@ -106,6 +111,19 @@ declare
 	)
 function tsexpenrich:default-bibl-off-keeps-ptr-only() {
 	tsexpenrich:heldman-bibl(expand:file(tsexpenrich:path()))
+};
+
+declare
+	%test:name("default expand:file leaves empty @ref persName without text")
+	%test:assertXPath("exists($result[@ref]) and empty($result/node())")
+function tsexpenrich:default-titles-off-leaves-empty-ref() {
+	expand:file(tsexpenrich:path())//t:persName[@ref][1]
+};
+
+declare
+	%test:name("default expand:file omits title[@type=full]") %test:assertEmpty
+function tsexpenrich:default-titles-off-omits-full-title() {
+	expand:file(tsexpenrich:path())//t:title[@type = "full"]
 };
 
 declare

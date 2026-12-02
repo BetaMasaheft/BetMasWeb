@@ -16,13 +16,17 @@ declare variable $batchExpand:data-root := "/db/apps/BetMasData";
 
 (:~
  : Parse makeExpand ?enrich= allowlist into an expand:file options map.
- : Absent / empty sequence → map {} (module defaults: bibl off, titles on).
+ : Absent / empty sequence → map {} (module defaults: bibl off, titles off).
  : Present (including empty string) → only listed enrichments are true;
  : unknown tokens ignored. Tokens: bibl, titles (aliases enrich-bibl /
  : enrich-titles accepted).
  : @param $enrich request:get-parameter("enrich", ()) value(s), or ()
  : @return options map for expand:file / expandCollection
+ : @see expand:file
+ : @see $expand:enrich-bibl
+ : @see $expand:enrich-titles
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/312
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
  :)
 declare function batchExpand:enrich-opts($enrich as item()*) as map(*) {
 	if (empty($enrich)) then
