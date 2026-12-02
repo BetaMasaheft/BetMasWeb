@@ -43,13 +43,16 @@ When `CATALOG_BACKEND_EXPTIT=catalog`:
 - `lists:title-lookup-map()` returns empty so form/facet batch paths fall
   through to `exptit` / catalog instead of serving a stale cache map.
 
-Legacy backends still read/write `titleCache` for oracle Arm A. `titles:updateTitleCache`
+Legacy backends may still read/write `titleCache` when selected. `titles:updateTitleCache`
 itself remains callable (tests / allow-listed); expand is the production writer
-that is gated.
+that is gated. Oracle Arm A defaults to the bake map (`artifact` =
+`labels.xml` / `institutions.xml`), not frozen `legacy:label` / missing
+`titleCache` (Debake Task 6). Use `CATALOG_BACKEND_A=legacy` only for
+freeze-era compares.
 
 The **exist-db CI** job also runs the catalog parity oracle (`gate:catalog-oracle`)
-on PRs (REST `:8080`, Accept pins in `test/catalog-reviewed-mismatches.xml`) —
-see `test/CATALOG_ORACLE.md`.
+on PRs (REST `:8080`, default `artifact` vs `catalog`, Accept pins in
+`test/catalog-reviewed-mismatches.xml`) — see `test/CATALOG_ORACLE.md`.
 
 The CI no-writes gate rejects `update insert|value|delete|replace|rename` and
 `xmldb:store` outside an explicit allow-list (install, editors, expansion/
@@ -67,6 +70,9 @@ remains.
 - `catalog` uses Phase 3 artifacts under `/db/apps/catalogs/` when present,
   otherwise queries expanded/BetMasData via shared selectors in
   `modules/catalog-selectors.xqm`.
+- `artifact` (oracle-only) reads bake maps under `/db/apps/catalogs/` directly
+  (`labels.xml` for titles, `institutions.xml` for institutions; bibl presence
+  falls through to the catalog path).
 
 External place labels (`wd:` / `gn:` / `pleiades:`) go through
 `modules/catalog-places.xqm` (process-local `cache:put`, no DB write) for both
@@ -96,9 +102,10 @@ large list/catalog document under `/db/apps/lists` or `/db/apps/catalogs`.
 - **Cypress** — HTTP integration (e.g. work-text HTML regression in
   `test/cypress/e2e/items.cy.js`).
 - **Oracle** — `scripts/run-catalog-oracle.sh` with
-  `CATALOG_ORACLE_TRANSPORT=rest` in CI; requires `resolutionCallsA/B > 0`.
-  Unreviewed mismatches are **warnings** by default (set `CATALOG_ORACLE_STRICT=1`
-  to fail). See `test/CATALOG_ORACLE.md`.
+  `CATALOG_ORACLE_TRANSPORT=rest` in CI; defaults `artifact` vs `catalog`;
+  requires `resolutionCallsA/B > 0` and `artifactReady` when either backend is
+  `artifact`. Unreviewed mismatches are **warnings** by default (set
+  `CATALOG_ORACLE_STRICT=1` to fail). See `test/CATALOG_ORACLE.md`.
 
 ## Formatting
 
