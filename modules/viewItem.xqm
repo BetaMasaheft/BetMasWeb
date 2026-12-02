@@ -1658,12 +1658,16 @@ declare %private function viewItem:entity-catalog-label($entity as element()) as
  : @see viewItem:entity-catalog-label
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
  :)
-declare %private function viewItem:entity-label-string($entity as element()) as xs:string {
-	let $baked := normalize-space(string-join($entity//text()))
-	return if ($baked) then
-		$baked
+declare %private function viewItem:entity-label-string($entity as element()?) as xs:string {
+	(: Empty title / persName selections (e.g. msItem with no t:title) must not XPTY0004. :)
+	if (empty($entity)) then
+		""
 	else
-		normalize-space(string-join(viewItem:entity-catalog-label($entity)))
+		let $baked := normalize-space(string-join($entity//text()))
+		return if ($baked) then
+			$baked
+		else
+			normalize-space(string-join(viewItem:entity-catalog-label($entity)))
 };
 
 declare %private function viewItem:namedEntityTitle($entity) {
@@ -1692,22 +1696,26 @@ declare %private function viewItem:namedEntityTitle($entity) {
 };
 
 declare %private function viewItem:namedEntityTitleNoLink($entity) {
-	let $text := viewItem:entity-label-string($entity)
-	return (
-		concat(substring($text, 1, 30), "..."),
-		(" (" || viewItem:cae($entity) || ")"),
-		" ",
-		if ($entity/@evidence) then
-			concat(" (", $entity/@evidence, ")")
-		else (
-		),
-		" ",
-		if ($entity/@cert = "low") then
-			"?"
-		else (
-		),
-		" / "
-	)
+	(: msItem accordion passes $msItem/t:title; many records have no direct title. :)
+	let $el := ($entity[. instance of element()])[1]
+	return if (empty($el)) then (
+	) else
+		let $text := viewItem:entity-label-string($el)
+		return (
+			concat(substring($text, 1, 30), "..."),
+			(" (" || viewItem:cae($el) || ")"),
+			" ",
+			if ($el/@evidence) then
+				concat(" (", $el/@evidence, ")")
+			else (
+			),
+			" ",
+			if ($el/@cert = "low") then
+				"?"
+			else (
+			),
+			" / "
+		)
 };
 
 declare %private function viewItem:namedEntityPerson($entity) {
