@@ -21,6 +21,7 @@ load_chunk_helpers() {
 		"backendA": "legacy",
 		"backendB": "catalog",
 		"comparisonMode": "resolved-values+bibl-presence",
+		"artifactReady": true,
 		"limit": 2,
 		"start": 1,
 		"totalCases": 10,
@@ -42,6 +43,7 @@ load_chunk_helpers() {
 		"backendA": "legacy",
 		"backendB": "catalog",
 		"comparisonMode": "resolved-values+bibl-presence",
+		"artifactReady": true,
 		"limit": 2,
 		"start": 3,
 		"totalCases": 10,
@@ -68,7 +70,48 @@ load_chunk_helpers() {
 	[ "$(jq -r .unreviewedCount "$BATS_TEST_TMPDIR/out.json")" -eq 1 ]
 	[ "$(jq -r .totalCases "$BATS_TEST_TMPDIR/out.json")" -eq 10 ]
 	[ "$(jq -r .start "$BATS_TEST_TMPDIR/out.json")" -eq 1 ]
+	[ "$(jq -r .artifactReady "$BATS_TEST_TMPDIR/out.json")" = "true" ]
 	[ "$(jq -r '.mismatches | length' "$BATS_TEST_TMPDIR/out.json")" -eq 2 ]
+}
+
+@test "merge artifactReady is false if any chunk lacks it" {
+	printf '%s\n' '{
+		"backendA": "artifact",
+		"backendB": "catalog",
+		"comparisonMode": "resolved-values+bibl-presence",
+		"artifactReady": true,
+		"comparedCases": 1,
+		"resolutionCallsA": 1,
+		"resolutionCallsB": 1,
+		"titleCases": 1,
+		"institutionCases": 0,
+		"bibliographyCases": 0,
+		"totalCases": 2,
+		"invalidReviewedEntries": 0,
+		"triageValidationPassed": true,
+		"mismatches": []
+	}' >"$BATS_TEST_TMPDIR/c1.json"
+	printf '%s\n' '{
+		"backendA": "artifact",
+		"backendB": "catalog",
+		"comparisonMode": "resolved-values+bibl-presence",
+		"artifactReady": false,
+		"comparedCases": 1,
+		"resolutionCallsA": 1,
+		"resolutionCallsB": 1,
+		"titleCases": 1,
+		"institutionCases": 0,
+		"bibliographyCases": 0,
+		"totalCases": 2,
+		"invalidReviewedEntries": 0,
+		"triageValidationPassed": true,
+		"mismatches": []
+	}' >"$BATS_TEST_TMPDIR/c2.json"
+
+	catalog_oracle_merge_chunks "$BATS_TEST_TMPDIR/out.json" \
+		"$BATS_TEST_TMPDIR/c1.json" "$BATS_TEST_TMPDIR/c2.json"
+
+	[ "$(jq -r .artifactReady "$BATS_TEST_TMPDIR/out.json")" = "false" ]
 }
 
 @test "merge fails on empty file list" {

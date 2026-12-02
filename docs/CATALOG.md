@@ -51,7 +51,8 @@ that is gated. Oracle Arm A defaults to the bake map (`artifact` =
 freeze-era compares.
 
 The **exist-db CI** job also runs the catalog parity oracle (`gate:catalog-oracle`)
-on PRs (REST `:8080`, default `artifact` vs `catalog`, Accept pins in
+on PRs (REST `:8080`, CI uses `legacy`↔`catalog` until the image ships a labels
+bake; local script default is `artifact`↔`catalog`, Accept pins in
 `test/catalog-reviewed-mismatches.xml`) — see `test/CATALOG_ORACLE.md`.
 
 The CI no-writes gate rejects `update insert|value|delete|replace|rename` and
@@ -102,8 +103,9 @@ large list/catalog document under `/db/apps/lists` or `/db/apps/catalogs`.
 - **Cypress** — HTTP integration (e.g. work-text HTML regression in
   `test/cypress/e2e/items.cy.js`).
 - **Oracle** — `scripts/run-catalog-oracle.sh` with
-  `CATALOG_ORACLE_TRANSPORT=rest` in CI; defaults `artifact` vs `catalog`;
-  requires `resolutionCallsA/B > 0` and `artifactReady` when either backend is
+  `CATALOG_ORACLE_TRANSPORT=rest` in CI (`legacy`↔`catalog` on betmas-data);
+  script default `artifact`↔`catalog` when bake present. Requires
+  `resolutionCallsA/B > 0` and `artifactReady` when either backend is
   `artifact`. Unreviewed mismatches are **warnings** by default (set
   `CATALOG_ORACLE_STRICT=1` to fail). See `test/CATALOG_ORACLE.md`.
 

@@ -18,13 +18,15 @@ Chunk planning (`catalog_oracle_chunk_plan`) and JSON merge are covered by
 Compose in this repo only publishes **`:8080`** (Jetty via the CI stack). CI
 uploads `test/catalog-oracle-result.json` whenever that file exists (`if: always()`).
 
-Default CI / script bindings are `artifact` vs `catalog` (Debake Arm A): titles
-from `catalogs/labels.xml`, institutions from `catalogs/institutions.xml`, bibl
-presence via the catalog path (no bibl bake). Override `CATALOG_BACKEND_A=legacy`
-for freeze-era compares. Any pair via bindings is allowed. Case space: record
-IDs, text-part `title/@corresp` IDs, retired IDs, institution IDs (one-sided =
-mismatch), and distinct `bm:` pointers in expanded. Both backend resolvers run
-independently even when the backend names match.
+Script default is `artifact` vs `catalog` (Debake Arm A): titles from
+`catalogs/labels.xml`, institutions from `catalogs/institutions.xml`, bibl
+presence via the catalog path (no bibl bake). **Exist CI** still uses
+`legacy`↔`catalog` because the Web CI image is `FROM betmas-data` (no labels
+bake). Override locally with `CATALOG_BACKEND_A=artifact` when Path A bake is
+present. Any pair via bindings is allowed. Case space: record IDs, text-part
+`title/@corresp` IDs, retired IDs, institution IDs (one-sided = mismatch), and
+distinct `bm:` pointers in expanded. Both backend resolvers run independently
+even when the backend names match. Chunk merge preserves `artifactReady`.
 
 ## Comparison mode
 

@@ -145,14 +145,17 @@ jobs:
 
       # REST on :8080 (compose). Chunked full runs emit progress per chunk so a
       # hung request fails that chunk instead of a silent 55m zero-byte curl.
-      - name: Catalog parity oracle (artifact vs catalog)
+      # Web CI builds FROM betmas-data (no labels.xml bake). Mode A (artifact)
+      # needs Path A / app-image / catalogs-bake — use legacy here until then.
+      # Local default remains artifact via scripts/run-catalog-oracle.sh.
+      - name: Catalog parity oracle (legacy vs catalog)
         timeout-minutes: 80
         env:
           EXISTDB_SERVER: http://127.0.0.1:8080/exist
           EXISTDB_USER: admin
           EXISTDB_PASS: ""
           CATALOG_ORACLE_TRANSPORT: rest
-          CATALOG_BACKEND_A: artifact
+          CATALOG_BACKEND_A: legacy
           CATALOG_BACKEND_B: catalog
           # Full: 2k-case chunks, 10m/chunk. Smoke: single 1500-case request.
           CATALOG_ORACLE_CHUNK: ${{ steps.scope.outputs.mode == 'full' && '2000' || '' }}

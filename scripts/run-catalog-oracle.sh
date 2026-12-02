@@ -146,6 +146,7 @@ catalog_oracle_merge_chunks() {
 					backendA: $first.backendA,
 					backendB: $first.backendB,
 					comparisonMode: $first.comparisonMode,
+					artifactReady: (all(.[]; (.artifactReady // false) == true)),
 					limit: $first.limit,
 					start: 1,
 					totalCases: $first.totalCases,
