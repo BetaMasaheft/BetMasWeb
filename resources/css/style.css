@@ -1253,17 +1253,16 @@ div.chapterText {
 	margin-right: 0.35em !important; /* Adds a relative space after every word */
 }
 
-/* --- A: Rubric Ends Mid-Word (ነባ</hi>ቤ፡) --- */
-.word.is-split-end {
+/* remove gap at </hi> mid-word */
+.rend .word.is-split-end:last-child {
 	margin-right: 0 !important;
 }
-/* Strip any left offset on the piece right next to it */
-.word.is-split-end + .word {
-	margin-left: 0 !important;
-}
-/* ---  B: Rubric Opens Mid-Word (ነባ<hi>ቤ፡</hi>) --- */
-.word.is-split-end + .rubric {
-	margin-left: -0.35em !important;
+
+.popuptext,
+.popuptext * {
+	display: block;
+	margin-right: 0 !important;
+	letter-spacing: normal !important;
 }
 
 .version {

@@ -4338,15 +4338,10 @@ declare %private function viewItem:tokenize-text($node) {
 		return if (contains($node, "፡") and not($lang = "am") and not($lang = "ti")) then
 			let $tokens := tokenize(normalize-space($node), "\s")
 			let $count := count($tokens)
-			let $endsMidWord := (
-				(: If the raw text node does not end with punctuation or space :)
-				not(matches($node, "[፡።፣፤፥፦፧፨፠\s]$")) and
-					(: And it is immediately followed by a sibling element or text :)
-					(exists($node/following-sibling::node()) or exists($node/parent::t:hi/following-sibling::node()))
-			)
+			(: Strip trailing XML pretty-print newlines/indentation, keep genuine inline spaces :)
+			let $cleanEnd := replace(string($node), "[\r\n]+\s*$", "")
+			let $endsMidWord := not(matches($cleanEnd, "[፡።፣፤፥፦፧፨፠ ]$"))
 			for $w at $pos in $tokens
-			let $hasPunctuation := matches($w, "[፡።፣፤፥፦፧፨፠]$")
-			(: It is only a split-end if it's the last token AND the node actually cut mid-word :)
 			let $isSplitEnd := ($pos = $count and $endsMidWord)
 			let $class := concat(
 				"word",
