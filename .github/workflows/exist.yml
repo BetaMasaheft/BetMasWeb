@@ -105,10 +105,35 @@ jobs:
     name: Catalog oracle
     needs: image
     runs-on: ubuntu-24.04
-    # docker load + oracle ≤55m; headroom if corpus grows.
-    timeout-minutes: 70
+    # Full chunked walk can exceed 55m on cold runners; smoke is minutes.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Decide oracle scope
+        id: scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Push to main/master: always full. PRs: full only when catalog / oracle
+          # inputs change; otherwise a short LIMIT smoke (institutions-first).
+          mode=full
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            base="${{ github.event.pull_request.base.sha }}"
+            head="${{ github.sha }}"
+            if git diff --name-only "$base...$head" | grep -E -q \
+              '^(modules/catalog|test/xqs/catalog|test/catalog-reviewed|scripts/run-catalog-oracle\.sh|test/CATALOG_ORACLE|test/gate-catalog-oracle\.bats|\.github/workflows/exist\.yml|\.github/actions/exist-ci-stack/)'; then
+              mode=full
+            else
+              mode=smoke
+            fi
+            echo "Changed paths (oracle-relevant filter):"
+            git diff --name-only "$base...$head" | head -50
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "Oracle scope: $mode"
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -122,10 +147,10 @@ jobs:
       - name: Bring up exist CI stack
         uses: ./.github/actions/exist-ci-stack
 
-      # REST on :8080 only (compose publishes that port). Curl max-time must stay
-      # under this step budget so the job fails with a gate result, not a hung curl.
+      # REST on :8080 (compose). Chunked full runs emit progress per chunk so a
+      # hung request fails that chunk instead of a silent 55m zero-byte curl.
       - name: Catalog parity oracle (legacy vs catalog)
-        timeout-minutes: 55
+        timeout-minutes: 80
         env:
           EXISTDB_SERVER: http://127.0.0.1:8080/exist
           EXISTDB_USER: admin
@@ -133,7 +158,10 @@ jobs:
           CATALOG_ORACLE_TRANSPORT: rest
           CATALOG_BACKEND_A: legacy
           CATALOG_BACKEND_B: catalog
-          CATALOG_ORACLE_TIMEOUT: 3300
+          # Full: 2k-case chunks, 10m/chunk. Smoke: single 1500-case request.
+          CATALOG_ORACLE_CHUNK: ${{ steps.scope.outputs.mode == 'full' && '2000' || '' }}
+          CATALOG_ORACLE_LIMIT: ${{ steps.scope.outputs.mode == 'smoke' && '1500' || '' }}
+          CATALOG_ORACLE_TIMEOUT: ${{ steps.scope.outputs.mode == 'full' && '600' || '900' }}
         run: npm run gate:catalog-oracle
 
       - name: Upload catalog oracle result
