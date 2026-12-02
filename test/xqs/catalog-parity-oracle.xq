@@ -39,6 +39,13 @@ declare variable $effective-backend-b := try { request:get-parameter("backend-b"
  :)
 declare variable $limit external := ();
 
+(:~
+ : 1-based start into the institutions→titles→bibl case list. Used with limit
+ : for chunked CI runs so each REST call can finish and log progress.
+ : Request parameter "start" overrides this external variable.
+ :)
+declare variable $start external := 1;
+
 declare variable $effective-limit := try {
 	let $p := request:get-parameter("limit", ())
 	return if (exists($p) and $p castable as xs:integer) then
@@ -48,6 +55,20 @@ declare variable $effective-limit := try {
 	else (
 	)
 } catch * { () };
+
+declare variable $effective-start := try {
+	let $p := request:get-parameter("start", ())
+	let $n := if (exists($p) and $p castable as xs:integer) then
+		xs:integer($p)
+	else if (exists($start) and $start castable as xs:integer) then
+		xs:integer($start)
+	else
+		1
+	return if ($n lt 1) then
+		1
+	else
+		$n
+} catch * { 1 };
 
 declare variable $reviewed-path := "/db/apps/BetMasWeb/test/catalog-reviewed-mismatches.xml";
 
@@ -137,8 +158,11 @@ let $all-cases := (
 	for $key in $bibliography-ids
 	return map {"kind": "bibliography", "key": $key}
 )
+let $total-cases := count($all-cases)
 let $cases := if (exists($effective-limit) and $effective-limit gt 0) then
-	subsequence($all-cases, 1, $effective-limit)
+	subsequence($all-cases, $effective-start, $effective-limit)
+else if ($effective-start gt 1) then
+	subsequence($all-cases, $effective-start)
 else
 	$all-cases
 let $mismatches-resolved :=
@@ -186,6 +210,8 @@ return serialize(
 				$effective-limit
 			else (
 			),
+		"start": $effective-start,
+		"totalCases": $total-cases,
 		"titleCases": count($title-ids),
 		"institutionCases": count($institution-ids),
 		"bibliographyCases": count($bibliography-ids),

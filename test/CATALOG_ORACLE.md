@@ -1,9 +1,20 @@
 # Catalog parity oracle
 
 `scripts/run-catalog-oracle.sh` runs `test/xqs/catalog-parity-oracle.xq` against
-the configured eXist-db. The **exist-db CI** workflow (`.github/workflows/exist.yml`)
-runs the full oracle on every PR to `main`/`master` after XQSuite and before
-Cypress (`npm run gate:catalog-oracle`, REST on `:8080`, no `CATALOG_ORACLE_LIMIT`).
+the configured eXist-db. The **eXist** workflow (`.github/workflows/exist.yml`)
+runs the oracle in parallel with XQSuite and Cypress (REST on `:8080`).
+
+- **Full** (push to `main`/`master`, or PRs that touch catalog / oracle inputs):
+  chunked REST (`CATALOG_ORACLE_CHUNK=2000`) with per-chunk progress and a
+  10‑minute per-chunk curl timeout — avoids a single silent multi‑tens‑of‑minutes
+  zero-byte response. Scope is decided by `scripts/catalog-oracle-scope.sh`
+  (hermetic: `test/catalog-oracle-scope.bats`).
+- **Smoke** (other PRs): one request with `CATALOG_ORACLE_LIMIT=1500`
+  (institutions-first, covers HP2 institutions plus a title sample).
+
+Chunk planning (`catalog_oracle_chunk_plan`) and JSON merge are covered by
+`test/gate-catalog-oracle-chunk.bats`.
+
 Compose in this repo only publishes **`:8080`** (Jetty via the CI stack). CI
 uploads `test/catalog-oracle-result.json` whenever that file exists (`if: always()`).
 
@@ -54,15 +65,18 @@ title/bibl Accepts from the 2026-10-15 full-oracle pass and CI 2026-10-16
 IHABook D2 rows; remove them if selectors or data are later aligned. Institution
 labels are compared via maps built once per backend (not per id). Bindings:
 `CATALOG_BACKEND_A` / `CATALOG_BACKEND_B`. Optional `CATALOG_ORACLE_LIMIT` for
-sampled runs.
+sampled runs. Optional `CATALOG_ORACLE_CHUNK` (REST only) walks the case list in
+windows of that size (`start` / `limit` query params) and merges JSON.
 
 ## Transport
 
-| Context             | Transport     | Host                                                                                                      |
-| ------------------- | ------------- | --------------------------------------------------------------------------------------------------------- |
-| **exist-db CI**     | `rest` (curl) | `http://127.0.0.1:8080/exist` (only port published by `docker-compose.yml`)                               |
-| **Local default**   | `xst`         | `http://127.0.0.1:8082/exist` (direct Jetty when the full BetMas stack maps 8082)                         |
-| **Local long REST** | `rest`        | Prefer `:8082` when available — nginx on `:8080` has historically timed out long XML-RPC/REST oracle runs |
+| Context              | Transport     | Host                                                                                                        |
+| -------------------- | ------------- | ----------------------------------------------------------------------------------------------------------- |
+| **eXist CI**         | `rest` (curl) | `http://127.0.0.1:8080/exist` (only port published by `docker-compose.yml`)                                 |
+| **Local default**    | `xst`         | `http://127.0.0.1:8082/exist` — fine for **small** binds; undici `headersTimeout` (~5 min) aborts long runs |
+| **Local long/chunk** | `rest`        | Prefer `:8082` — required for full/chunked oracle; same as CI transport                                     |
+
+Do **not** use `xst` for full or multi-chunk oracle walks.
 
 ```sh
 # CI-shaped (REST on :8080) — curl timeout must stay under the workflow step budget

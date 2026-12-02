@@ -14,6 +14,9 @@ OUT="${CATALOG_ORACLE_OUT:-$ROOT/test/catalog-oracle-result.json}"
 : "${CATALOG_ORACLE_TRANSPORT:=xst}"
 : "${CATALOG_ORACLE_LIMIT:=}"
 : "${CATALOG_ORACLE_TIMEOUT:=3600}"
+# When set (positive int), REST runs in chunks of this size with progress lines.
+# Empty = single request (xst always single; pass limit/start via bind if needed).
+: "${CATALOG_ORACLE_CHUNK:=}"
 # Fail on unreviewed when set to 1 (default: warn only).
 : "${CATALOG_ORACLE_STRICT:=0}"
 export EXISTDB_SERVER EXISTDB_USER EXISTDB_PASS
@@ -97,28 +100,152 @@ catalog_oracle_print_report() {
 	fi
 }
 
-if [[ "$CATALOG_ORACLE_TRANSPORT" == "rest" ]]; then
-	args=(
+catalog_oracle_rest_once() {
+	local start="$1"
+	local limit="${2:-}"
+	local dest="$3"
+	local args=(
 		--fail --silent --show-error
 		--user "$EXISTDB_USER:$EXISTDB_PASS"
 		--get
 		--max-time "$CATALOG_ORACLE_TIMEOUT"
 		--data-urlencode "backend-a=$CATALOG_BACKEND_A"
 		--data-urlencode "backend-b=$CATALOG_BACKEND_B"
+		--data-urlencode "start=$start"
 	)
-	if [[ -n "$CATALOG_ORACLE_LIMIT" ]]; then
-		args+=(--data-urlencode "limit=$CATALOG_ORACLE_LIMIT")
+	if [[ -n "$limit" ]]; then
+		args+=(--data-urlencode "limit=$limit")
 	fi
+	# Progress to stderr so piping stdout stays JSON-clean when needed.
+	printf 'catalog oracle: REST start=%s limit=%s timeout=%ss\n' \
+		"$start" "${limit:-none}" "$CATALOG_ORACLE_TIMEOUT" >&2
 	curl "${args[@]}" \
 		"$EXISTDB_SERVER/rest/db/apps/BetMasWeb/test/xqs/catalog-parity-oracle.xq" |
-		jq -r 'if type == "string" then fromjson else . end' > "$OUT"
+		jq -r 'if type == "string" then fromjson else . end' >"$dest"
+	printf 'catalog oracle: chunk done start=%s compared=%s totalCases=%s mismatches=%s\n' \
+		"$(jq -r '.start // empty' "$dest")" \
+		"$(jq -r '.comparedCases // 0' "$dest")" \
+		"$(jq -r '.totalCases // 0' "$dest")" \
+		"$(jq -r '.mismatchCount // 0' "$dest")" >&2
+}
+
+catalog_oracle_merge_chunks() {
+	local dest="$1"
+	shift
+	jq -s '
+		if length == 0 then
+			error("catalog oracle: no chunk results to merge")
+		else
+			.[0] as $first
+			| {
+					backendA: $first.backendA,
+					backendB: $first.backendB,
+					comparisonMode: $first.comparisonMode,
+					limit: $first.limit,
+					start: 1,
+					totalCases: $first.totalCases,
+					titleCases: $first.titleCases,
+					institutionCases: $first.institutionCases,
+					bibliographyCases: $first.bibliographyCases,
+					comparedCases: (map(.comparedCases // 0) | add),
+					resolutionCallsA: (map(.resolutionCallsA // 0) | add),
+					resolutionCallsB: (map(.resolutionCallsB // 0) | add),
+					mismatches: [.[].mismatches[]?],
+					invalidReviewedEntries: ([.[].invalidReviewedEntries] | max),
+					triageValidationPassed: (all(.[]; .triageValidationPassed == true))
+				}
+			| .mismatchCount = (.mismatches | length)
+			| .unreviewedCount = ([.mismatches[] | select(.reviewed == false)] | length)
+		end
+	' "$@" >"$dest"
+}
+
+# Emit "start limit" lines (1-based) covering 1..cap where
+# cap = min(total, overall_limit) when overall_limit is set, else total.
+catalog_oracle_chunk_plan() {
+	local chunk_size="$1"
+	local total="$2"
+	local overall_limit="${3:-}"
+	local cap="$total"
+	local start=1
+	local this remaining
+
+	if [[ ! "$chunk_size" =~ ^[1-9][0-9]*$ ]]; then
+		printf 'catalog oracle: invalid chunk size\n' >&2
+		return 1
+	fi
+	if [[ ! "$total" =~ ^[1-9][0-9]*$ ]]; then
+		printf 'catalog oracle: invalid total for chunk plan\n' >&2
+		return 1
+	fi
+	if [[ -n "$overall_limit" ]]; then
+		if [[ ! "$overall_limit" =~ ^[1-9][0-9]*$ ]]; then
+			printf 'catalog oracle: invalid overall limit\n' >&2
+			return 1
+		fi
+		if ((overall_limit < cap)); then
+			cap=$overall_limit
+		fi
+	fi
+
+	while ((start <= cap)); do
+		this=$chunk_size
+		remaining=$((cap - start + 1))
+		if ((remaining < this)); then
+			this=$remaining
+		fi
+		printf '%s %s\n' "$start" "$this"
+		start=$((start + this))
+	done
+}
+
+if [[ "$CATALOG_ORACLE_TRANSPORT" == "rest" ]]; then
+	if [[ -n "${CATALOG_ORACLE_CHUNK:-}" && "$CATALOG_ORACLE_CHUNK" =~ ^[1-9][0-9]*$ ]]; then
+		chunk_size="$CATALOG_ORACLE_CHUNK"
+		tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/catalog-oracle.XXXXXX")"
+		trap 'rm -rf "$tmpdir"' EXIT
+		files=()
+		n=0
+		# First chunk discovers totalCases; remaining windows come from the plan.
+		first_limit=$chunk_size
+		if [[ -n "$CATALOG_ORACLE_LIMIT" ]]; then
+			if ((CATALOG_ORACLE_LIMIT < first_limit)); then
+				first_limit=$CATALOG_ORACLE_LIMIT
+			fi
+		fi
+		n=1
+		chunk_out="$tmpdir/chunk-$(printf '%04d' "$n").json"
+		catalog_oracle_rest_once 1 "$first_limit" "$chunk_out"
+		files+=("$chunk_out")
+		compared="$(jq -r '.comparedCases // 0' "$chunk_out")"
+		total="$(jq -r '.totalCases // 0' "$chunk_out")"
+		if [[ "$compared" -eq 0 || "$total" -eq 0 ]]; then
+			printf 'catalog oracle: empty first chunk — stopping\n' >&2
+			catalog_oracle_merge_chunks "$OUT" "${files[@]}"
+		else
+			while read -r start this_limit; do
+				if [[ "$start" -eq 1 ]]; then
+					continue
+				fi
+				n=$((n + 1))
+				chunk_out="$tmpdir/chunk-$(printf '%04d' "$n").json"
+				catalog_oracle_rest_once "$start" "$this_limit" "$chunk_out"
+				files+=("$chunk_out")
+			done < <(catalog_oracle_chunk_plan "$chunk_size" "$total" "${CATALOG_ORACLE_LIMIT:-}")
+			catalog_oracle_merge_chunks "$OUT" "${files[@]}"
+			printf 'catalog oracle: merged %s chunk(s)\n' "$n" >&2
+		fi
+	else
+		catalog_oracle_rest_once 1 "${CATALOG_ORACLE_LIMIT:-}" "$OUT"
+	fi
 else
 	bind=$(jq -nc \
 		--arg a "$CATALOG_BACKEND_A" \
 		--arg b "$CATALOG_BACKEND_B" \
 		--argjson lim "${CATALOG_ORACLE_LIMIT:-null}" \
-		'{ "backend-a": $a, "backend-b": $b } + (if $lim == null then {} else { limit: $lim } end)')
-	xst run --file "$QUERY" --bind "$bind" > "$OUT"
+		--argjson st "${CATALOG_ORACLE_START:-1}" \
+		'{ "backend-a": $a, "backend-b": $b, start: $st } + (if $lim == null then {} else { limit: $lim } end)')
+	xst run --file "$QUERY" --bind "$bind" >"$OUT"
 fi
 
 catalog_oracle_print_report "$OUT"
