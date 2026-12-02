@@ -453,21 +453,14 @@ declare function expand:tei2fulltei($nodes as node()*, $bibliography, $opts as m
 					>exist-db database instance</ref> where
                         the data is stored and of the many external resources to which this data points to.</p>,
 				$expand:listPrefixDef,
-				let $mainid := $node/ancestor::t:TEI/@xml:id
-				let $taxid := $expand:canontax//t:category[@xml:id]
-				return if (not($mainid = $taxid/@xml:id)) then
-					(: Public HTTPS URI so XInclude works outside eXist. Always
-					   uses prod $expand:BMurl (not the local app host) so expanded
-					   TEI artefacts stay portable; xi:fallback covers offline.
-					   Served by GET /api/lists/canonicaltaxonomy.xml (BetMasWeb
-					   Roaster for now — should move to BetMasApi one day). :)
-					<xi:include
-						xmlns:xi="http://www.w3.org/2001/XInclude"
-						href="{ $expand:BMurl }api/lists/canonicaltaxonomy.xml"
-						parse="xml"
-					><xi:fallback><p>Canonical taxonomy unavailable.</p></xi:fallback></xi:include>
-				else (
-				),
+				(: BetMasWeb#89 option 3 — do not inject canonicaltaxonomy into
+				   every encodingDesc. Facets/search already read
+				   /db/apps/lists/canonicaltaxonomy.xml; viewItem ignores
+				   classDecl. A portable HTTPS xi:include looked right, but
+				   prod nginx does not expose that Web route (see PR), so
+				   expand baked xi:fallback "Canonical taxonomy unavailable."
+				   Inlining the ~115KB classDecl into ~56k files would bloat
+				   the expanded corpus for no render win. :)
 				<refsDecl xmlns="http://www.tei-c.org/ns/1.0">
 					{
 						let $text := $node/ancestor::t:TEI//t:div[@type = "edition"]

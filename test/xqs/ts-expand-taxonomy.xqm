@@ -1,8 +1,9 @@
 xquery version "3.1" encoding "UTF-8";
 
 (:~
- : XQSuite for expand taxonomy XInclude (BetMasWeb#89).
- : Expanded export must reference a public URI, not xmldb:exist.
+ : XQSuite for expand taxonomy policy (BetMasWeb#89 option 3).
+ : encodingDesc must not inject canonicaltaxonomy (inline or xi:include).
+ : The lists Roaster route remains for direct consumers.
  :)
 module namespace tsexpandtax = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/ts-expand-taxonomy";
 
@@ -26,25 +27,28 @@ declare variable $tsexpandtax:tei := <TEI xmlns="http://www.tei-c.org/ns/1.0" xm
 declare variable $tsexpandtax:encodingDesc := $tsexpandtax:tei//t:encodingDesc;
 
 (:~
- : Expand must emit xi:include with the public taxonomy URI (not xmldb:exist).
+ : No classDecl injected into encodingDesc (#89 drop).
  :)
-declare
-	%test:assertEquals("https://betamasaheft.eu/api/lists/canonicaltaxonomy.xml")
-function tsexpandtax:include-href-is-public-uri() {
-	let $out := expand:tei2fulltei($tsexpandtax:encodingDesc, ())
-	return string($out//xi:include/@href)
+declare %test:assertTrue function tsexpandtax:no-classDecl-injected() {
+	empty(expand:tei2fulltei($tsexpandtax:encodingDesc, ())//t:classDecl)
 };
 
 (:~
- : No eXist-private URI left in the expanded encodingDesc include.
+ : No taxonomy xi:include either.
  :)
-declare %test:assertFalse function tsexpandtax:include-href-is-not-xmldb() {
-	let $href := string(expand:tei2fulltei($tsexpandtax:encodingDesc, ())//xi:include/@href)
-	return starts-with($href, "xmldb:")
+declare %test:assertTrue function tsexpandtax:no-taxonomy-xi-include() {
+	empty(expand:tei2fulltei($tsexpandtax:encodingDesc, ())//xi:include[contains(@href, "canonicaltaxonomy")])
 };
 
 (:~
- : Roaster handler returns the stored classDecl document.
+ : Must not bake the unavailable sentinel.
+ :)
+declare %test:assertTrue function tsexpandtax:no-unavailable-sentinel() {
+	empty(expand:tei2fulltei($tsexpandtax:encodingDesc, ())//t:p[normalize-space(.) = "Canonical taxonomy unavailable."])
+};
+
+(:~
+ : Roaster handler still serves the lists document for direct API use.
  :)
 declare %test:assertEquals("classDecl") function tsexpandtax:route-body-is-classDecl() {
 	local-name(rutil:body(listsTax:canonicaltaxonomy(map {})))

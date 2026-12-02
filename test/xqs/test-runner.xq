@@ -41,6 +41,7 @@ import module namespace tsrestmss = "https://www.betamasaheft.uni-hamburg.de/Bet
 import module namespace tszc = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/ts-zotero-cache" at "ts-zotero-cache.xqm";
 import module namespace tstlresp = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/ts-timeline-resp" at "ts-timeline-resp.xqm";
 import module namespace tsexpandtax = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/ts-expand-taxonomy" at "ts-expand-taxonomy.xqm";
+import module namespace tsvisum = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/ts-viewitem-summary-incipit" at "ts-viewitem-summary-incipit.xqm";
 import module namespace tsexpandtit = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/ts-expand-titles" at "ts-expand-titles.xqm";
 import module namespace tsexpenrich = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/ts-expand-enrich-flags" at "ts-expand-enrich-flags.xqm";
 import module namespace tsexpedids = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/ts-expand-edition-ids" at "ts-expand-edition-ids.xqm";
@@ -116,6 +117,7 @@ test:suite(
 		inspect:module-functions(xs:anyURI("ts-zotero-cache.xqm")),
 		inspect:module-functions(xs:anyURI("ts-timeline-resp.xqm")),
 		inspect:module-functions(xs:anyURI("ts-expand-taxonomy.xqm")),
+		inspect:module-functions(xs:anyURI("ts-viewitem-summary-incipit.xqm")),
 		inspect:module-functions(xs:anyURI("ts-expand-titles.xqm")),
 		inspect:module-functions(xs:anyURI("ts-expand-enrich-flags.xqm")),
 		inspect:module-functions(xs:anyURI("ts-expand-edition-ids.xqm")),
