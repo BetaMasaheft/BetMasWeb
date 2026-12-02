@@ -1,0 +1,29 @@
+.github/workflows/exist.yml
+  s_6e00cd0a4b2b67::t_dfa35cf68493e1 148-151,158
+test/CATALOG_ORACLE.md
+  s_6e00cd0a4b2b67::t_cd1f3fa5df1fb4 21-29
+test/gate-catalog-oracle-chunk.bats
+  s_6e00cd0a4b2b67::t_35c9eb84906979 24,46,73,77-114
+  s_6e00cd0a4b2b67::t_92434735e2bae3 115-116
+docs/CATALOG.md
+  s_6e00cd0a4b2b67::t_6b220a030dc477 106-108
+  s_6e00cd0a4b2b67::t_739808fdfe0f2a 54-55
+scripts/run-catalog-oracle.sh
+  s_6e00cd0a4b2b67::t_85d49a1173015c 149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aa28db8a807072bff5b36170c4b5040c9100d9d5",
+  "prompts": {},
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "default"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
