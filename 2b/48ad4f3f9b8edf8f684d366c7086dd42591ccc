@@ -1,0 +1,19 @@
+test/cypress/e2e/controller.cy.js
+  s_6e00cd0a4b2b67::t_42bed5deeabe91 376-378,381-382
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2b48ad4f3f9b8edf8f684d366c7086dd42591ccc",
+  "prompts": {},
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "default"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
