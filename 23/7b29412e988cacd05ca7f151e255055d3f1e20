@@ -1,0 +1,31 @@
+test/xqs/ts-expand-taxonomy.xqm
+  s_6e00cd0a4b2b67::t_19c5eb06781400 4-6,30,32-33,37,39-40,44,46-50,54
+modules/viewItem.xqm
+  s_6e00cd0a4b2b67::t_f66fabed569cda 4257
+  s_6e00cd0a4b2b67::t_8dce9325cf487e 6274-6284
+  s_6e00cd0a4b2b67::t_975a34e42a7a60 3062,3072
+  s_6e00cd0a4b2b67::t_3d2010bd0ed953 3000,3010
+modules/expand.xqm
+  s_6e00cd0a4b2b67::t_c83e3ab4999f8b 456-463
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "237b29412e988cacd05ca7f151e255055d3f1e20",
+  "prompts": {},
+  "humans": {
+    "h_ff0005bef58c9d": {
+      "author": "duncdrum <d.paterson@me.com>"
+    }
+  },
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "default"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
