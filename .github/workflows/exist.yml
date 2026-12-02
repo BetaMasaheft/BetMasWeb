@@ -117,21 +117,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Push to main/master: always full. PRs: full only when catalog / oracle
-          # inputs change; otherwise a short LIMIT smoke (institutions-first).
-          mode=full
+          # Push → always full. PR → full only when catalog/oracle inputs change
+          # (scripts/catalog-oracle-scope.sh; hermetic bats). Else LIMIT smoke.
+          paths=""
           if [[ "${{ github.event_name }}" == "pull_request" ]]; then
             base="${{ github.event.pull_request.base.sha }}"
             head="${{ github.sha }}"
-            if git diff --name-only "$base...$head" | grep -E -q \
-              '^(modules/catalog|test/xqs/catalog|test/catalog-reviewed|scripts/run-catalog-oracle\.sh|test/CATALOG_ORACLE|test/gate-catalog-oracle\.bats|\.github/workflows/exist\.yml|\.github/actions/exist-ci-stack/)'; then
-              mode=full
-            else
-              mode=smoke
-            fi
-            echo "Changed paths (oracle-relevant filter):"
-            git diff --name-only "$base...$head" | head -50
+            paths="$(git diff --name-only "$base...$head")"
+            echo "Changed paths (first 50):"
+            printf '%s\n' "$paths" | head -50
           fi
+          mode="$(scripts/catalog-oracle-scope.sh "${{ github.event_name }}" "$paths")"
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "Oracle scope: $mode"
 

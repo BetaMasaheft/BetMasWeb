@@ -160,47 +160,81 @@ catalog_oracle_merge_chunks() {
 	' "$@" >"$dest"
 }
 
+# Emit "start limit" lines (1-based) covering 1..cap where
+# cap = min(total, overall_limit) when overall_limit is set, else total.
+catalog_oracle_chunk_plan() {
+	local chunk_size="$1"
+	local total="$2"
+	local overall_limit="${3:-}"
+	local cap="$total"
+	local start=1
+	local this remaining
+
+	if [[ ! "$chunk_size" =~ ^[1-9][0-9]*$ ]]; then
+		printf 'catalog oracle: invalid chunk size\n' >&2
+		return 1
+	fi
+	if [[ ! "$total" =~ ^[1-9][0-9]*$ ]]; then
+		printf 'catalog oracle: invalid total for chunk plan\n' >&2
+		return 1
+	fi
+	if [[ -n "$overall_limit" ]]; then
+		if [[ ! "$overall_limit" =~ ^[1-9][0-9]*$ ]]; then
+			printf 'catalog oracle: invalid overall limit\n' >&2
+			return 1
+		fi
+		if ((overall_limit < cap)); then
+			cap=$overall_limit
+		fi
+	fi
+
+	while ((start <= cap)); do
+		this=$chunk_size
+		remaining=$((cap - start + 1))
+		if ((remaining < this)); then
+			this=$remaining
+		fi
+		printf '%s %s\n' "$start" "$this"
+		start=$((start + this))
+	done
+}
+
 if [[ "$CATALOG_ORACLE_TRANSPORT" == "rest" ]]; then
 	if [[ -n "${CATALOG_ORACLE_CHUNK:-}" && "$CATALOG_ORACLE_CHUNK" =~ ^[1-9][0-9]*$ ]]; then
 		chunk_size="$CATALOG_ORACLE_CHUNK"
 		tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/catalog-oracle.XXXXXX")"
 		trap 'rm -rf "$tmpdir"' EXIT
-		start=1
-		n=0
 		files=()
-		while true; do
-			this_limit=$chunk_size
-			if [[ -n "$CATALOG_ORACLE_LIMIT" ]]; then
-				# Cap each request so start+limit-1 never past overall LIMIT.
-				remaining=$((CATALOG_ORACLE_LIMIT - start + 1))
-				if ((remaining <= 0)); then
-					break
+		n=0
+		# First chunk discovers totalCases; remaining windows come from the plan.
+		first_limit=$chunk_size
+		if [[ -n "$CATALOG_ORACLE_LIMIT" ]]; then
+			if ((CATALOG_ORACLE_LIMIT < first_limit)); then
+				first_limit=$CATALOG_ORACLE_LIMIT
+			fi
+		fi
+		n=1
+		chunk_out="$tmpdir/chunk-$(printf '%04d' "$n").json"
+		catalog_oracle_rest_once 1 "$first_limit" "$chunk_out"
+		files+=("$chunk_out")
+		compared="$(jq -r '.comparedCases // 0' "$chunk_out")"
+		total="$(jq -r '.totalCases // 0' "$chunk_out")"
+		if [[ "$compared" -eq 0 || "$total" -eq 0 ]]; then
+			printf 'catalog oracle: empty first chunk — stopping\n' >&2
+			catalog_oracle_merge_chunks "$OUT" "${files[@]}"
+		else
+			while read -r start this_limit; do
+				if [[ "$start" -eq 1 ]]; then
+					continue
 				fi
-				if ((remaining < this_limit)); then
-					this_limit=$remaining
-				fi
-			fi
-			n=$((n + 1))
-			chunk_out="$tmpdir/chunk-$(printf '%04d' "$n").json"
-			catalog_oracle_rest_once "$start" "$this_limit" "$chunk_out"
-			files+=("$chunk_out")
-			compared="$(jq -r '.comparedCases // 0' "$chunk_out")"
-			total="$(jq -r '.totalCases // 0' "$chunk_out")"
-			if [[ "$compared" -eq 0 ]]; then
-				printf 'catalog oracle: empty chunk at start=%s — stopping\n' "$start" >&2
-				break
-			fi
-			next=$((start + compared))
-			if [[ "$total" -gt 0 && "$next" -gt "$total" ]]; then
-				break
-			fi
-			if [[ "$compared" -lt "$this_limit" ]]; then
-				break
-			fi
-			start=$next
-		done
-		catalog_oracle_merge_chunks "$OUT" "${files[@]}"
-		printf 'catalog oracle: merged %s chunk(s)\n' "$n" >&2
+				n=$((n + 1))
+				chunk_out="$tmpdir/chunk-$(printf '%04d' "$n").json"
+				catalog_oracle_rest_once "$start" "$this_limit" "$chunk_out"
+				files+=("$chunk_out")
+			done < <(catalog_oracle_chunk_plan "$chunk_size" "$total" "${CATALOG_ORACLE_LIMIT:-}")
+			catalog_oracle_merge_chunks "$OUT" "${files[@]}"
+			printf 'catalog oracle: merged %s chunk(s)\n' "$n" >&2
+		fi
 	else
 		catalog_oracle_rest_once 1 "${CATALOG_ORACLE_LIMIT:-}" "$OUT"
 	fi
@@ -209,7 +243,8 @@ else
 		--arg a "$CATALOG_BACKEND_A" \
 		--arg b "$CATALOG_BACKEND_B" \
 		--argjson lim "${CATALOG_ORACLE_LIMIT:-null}" \
-		'{ "backend-a": $a, "backend-b": $b } + (if $lim == null then {} else { limit: $lim } end)')
+		--argjson st "${CATALOG_ORACLE_START:-1}" \
+		'{ "backend-a": $a, "backend-b": $b, start: $st } + (if $lim == null then {} else { limit: $lim } end)')
 	xst run --file "$QUERY" --bind "$bind" >"$OUT"
 fi
 
