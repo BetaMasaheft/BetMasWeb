@@ -1,9 +1,9 @@
 xquery version "3.1" encoding "UTF-8";
 
 (:~
- : XQSuite for expand taxonomy in encodingDesc (BetMasWeb#89).
- : When lists/canonicaltaxonomy.xml is present, expand inlines classDecl
- : (prod XInclude GET is broken). xi:include remains only as a no-local fallback.
+ : XQSuite for expand taxonomy policy (BetMasWeb#89 option 3).
+ : encodingDesc must not inject canonicaltaxonomy (inline or xi:include).
+ : The lists Roaster route remains for direct consumers.
  :)
 module namespace tsexpandtax = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/ts-expand-taxonomy";
 
@@ -27,31 +27,31 @@ declare variable $tsexpandtax:tei := <TEI xmlns="http://www.tei-c.org/ns/1.0" xm
 declare variable $tsexpandtax:encodingDesc := $tsexpandtax:tei//t:encodingDesc;
 
 (:~
- : With local lists taxonomy present, expand inlines classDecl (no xi:include).
+ : No classDecl injected into encodingDesc (#89 drop).
  :)
-declare %test:assertEquals("classDecl") function tsexpandtax:inlines-local-classDecl() {
-	let $out := expand:tei2fulltei($tsexpandtax:encodingDesc, ())
-	return local-name(($out//t:classDecl)[1])
+declare %test:assertTrue function tsexpandtax:no-classDecl-injected() {
+	empty(expand:tei2fulltei($tsexpandtax:encodingDesc, ())//t:classDecl)
 };
 
 (:~
- : No xi:include when the lists copy is available (avoid prod 400 fallback bake).
+ : No taxonomy xi:include either.
  :)
-declare %test:assertTrue function tsexpandtax:no-xi-include-when-local-tax-present() {
-	let $out := expand:tei2fulltei($tsexpandtax:encodingDesc, ())
-	return empty($out//xi:include)
+declare %test:assertTrue function tsexpandtax:no-taxonomy-xi-include() {
+	empty(expand:tei2fulltei($tsexpandtax:encodingDesc, ())//xi:include[contains(@href, "canonicaltaxonomy")])
 };
 
 (:~
- : Must not bake the unavailable sentinel when local tax exists.
+ : Must not bake the unavailable sentinel.
  :)
-declare %test:assertTrue function tsexpandtax:no-unavailable-sentinel-when-local() {
-	let $out := expand:tei2fulltei($tsexpandtax:encodingDesc, ())
-	return empty($out//t:p[normalize-space(.) = "Canonical taxonomy unavailable."])
+declare %test:assertTrue function tsexpandtax:no-unavailable-sentinel() {
+	empty(
+		expand:tei2fulltei($tsexpandtax:encodingDesc, ())
+		//t:p[normalize-space(.) = "Canonical taxonomy unavailable."]
+	)
 };
 
 (:~
- : Roaster handler returns the stored classDecl document.
+ : Roaster handler still serves the lists document for direct API use.
  :)
 declare %test:assertEquals("classDecl") function tsexpandtax:route-body-is-classDecl() {
 	local-name(rutil:body(listsTax:canonicaltaxonomy(map {})))

@@ -2997,8 +2997,7 @@ declare %private function viewItem:ex($node as element(t:ex)) {
 };
 
 declare %private function viewItem:explicit($node as element(t:explicit)) {
-	let $langLabel := normalize-space(string(viewItem:fulllang($node/@xml:lang)))
-	return <p lang="{ $node/@xml:lang }">
+	<p lang="{ $node/@xml:lang }">
 		<b>
 			{
 				if ($node/@type = "supplication") then
@@ -3008,12 +3007,7 @@ declare %private function viewItem:explicit($node as element(t:explicit)) {
 				else
 					"Explicit"
 			}
-			{
-				if ($langLabel) then
-					concat(" (", $langLabel, ")")
-				else (
-				)
-			}:</b>
+			{ viewItem:lang-paren($node/@xml:lang) }:</b>
 		{ viewItem:TEI2HTML($node/node()) }
 	</p>
 };
@@ -3065,8 +3059,7 @@ declare %private function viewItem:idno($node as element(t:idno)) {
 };
 
 declare %private function viewItem:incipit($node as element(t:incipit)) {
-	let $langLabel := normalize-space(string(viewItem:fulllang($node/@xml:lang)))
-	return <p lang="{ $node/@xml:lang }">
+	<p lang="{ $node/@xml:lang }">
 		<b>
 			{
 				if ($node/@type = "supplication") then
@@ -3076,12 +3069,7 @@ declare %private function viewItem:incipit($node as element(t:incipit)) {
 				else
 					"Incipit"
 			}
-			{
-				if ($langLabel) then
-					concat(" (", $langLabel, ")")
-				else (
-				)
-			}:</b>
+			{ viewItem:lang-paren($node/@xml:lang) }:</b>
 		{ viewItem:TEI2HTML($node/node()) }
 	</p>
 };
@@ -4266,7 +4254,7 @@ declare function viewItem:TEI2HTML($nodes) {
 		case element(t:origPlace) return
 			viewItem:origplace($node)
 		case element(t:p) return
-			(: expand xi:fallback when prod taxonomy GET fails; hide sentinel. :)
+			(: Hide sentinel baked by pre-#89-drop expands (prod xi:include fallback). :)
 			if (normalize-space($node) = "Canonical taxonomy unavailable.") then (
 			) else
 				<p>{ viewItem:TEI2HTML($node/node()) }</p>
@@ -6281,6 +6269,17 @@ declare function viewItem:n2roman($num as xs:integer) as xs:string {
 
 declare %private function viewItem:fulllang($lang) {
 	try { $viewItem:lang//t:item[@xml:id = $lang]/text() } catch * { util:log("INFO", $lang) }
+};
+
+(:~
+ : " (Language)" for incipit/explicit headings, or empty when lang is missing/unknown.
+ :)
+declare %private function viewItem:lang-paren($lang) as xs:string? {
+	let $label := normalize-space(string(viewItem:fulllang($lang)))
+	return if ($label) then
+		concat(" (", $label, ")")
+	else (
+	)
 };
 
 declare %private function viewItem:keywordtag($x) {
