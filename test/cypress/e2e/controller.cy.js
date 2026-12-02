@@ -373,13 +373,13 @@ it.skip("GET /morpho/{subpath} (as /morpho/test)", () => {
 	});
 });
 
-// Dillmann is a separate app, never installed in this container by design
-// (confirmed: xmldb:collection-available("/db/apps/Dillmann") is false
-// here) - same container-side 405 guard betmas-e2e's own dillmann.cy.js
-// already asserts. 405 is the correct response, not a residual failure.
+// Dillmann (gez-en) is nginx-owned at /Dillmann/ → /apps/gez-en/. Without
+// nginx, a path containing "Dillmann" used to RestXQ-forward and 405; that
+// leftover is gone (BetMasWeb#336), so Web fall-through must not 405/500.
 it("GET /Dillmann/{path} (as /Dillmann/test)", () => {
 	cy.request({ url: "/Dillmann/test", method: "GET", failOnStatusCode: false }).then((res) => {
-		expect(res.status, `GET /Dillmann/test responded with ${res.status}`).to.eq(405);
+		expect(res.status, `GET /Dillmann/test responded with ${res.status}`).to.not.equal(500);
+		expect(res.status, `GET /Dillmann/test responded with ${res.status}`).to.not.equal(405);
 	});
 });
 
