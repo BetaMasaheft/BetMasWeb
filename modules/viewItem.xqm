@@ -1513,12 +1513,17 @@ declare %private function viewItem:summary($node) {
 
 declare %private function viewItem:summaryitems($item) {
 	let $totalItems := count($item/ancestor::t:TEI//t:msItem)
+	let $locus := $item/t:locus
 	return <li>
 		<a class="page-scroll" href="#{ $item/@xml:id }">{ string($item/@xml:id) }</a>
-            ({
-			viewItem:TEI2HTML($item/t:locus)
-		}),
-            { string-join($item/t:title//text(), " ") }
+		{
+			(: Always-on empty "()" when locus is missing looks like a bug. :)
+			if (exists($locus)) then (
+				" (", viewItem:TEI2HTML($locus), "), "
+			) else
+				" "
+		}
+		{ string-join($item/t:title//text(), " ") }
 		{
 			if ($totalItems gt 100 and $item/ancestor::t:msItem) then (
 			) else if ($item/t:msItem) then
@@ -2992,7 +2997,8 @@ declare %private function viewItem:ex($node as element(t:ex)) {
 };
 
 declare %private function viewItem:explicit($node as element(t:explicit)) {
-	<p lang="{ $node/@xml:lang }">
+	let $langLabel := normalize-space(string(viewItem:fulllang($node/@xml:lang)))
+	return <p lang="{ $node/@xml:lang }">
 		<b>
 			{
 				if ($node/@type = "supplication") then
@@ -3001,8 +3007,13 @@ declare %private function viewItem:explicit($node as element(t:explicit)) {
 					"Subscription"
 				else
 					"Explicit"
-			} ({ viewItem:fulllang($node/@xml:lang) }
-            ):</b>
+			}
+			{
+				if ($langLabel) then
+					concat(" (", $langLabel, ")")
+				else (
+				)
+			}:</b>
 		{ viewItem:TEI2HTML($node/node()) }
 	</p>
 };
@@ -3054,7 +3065,8 @@ declare %private function viewItem:idno($node as element(t:idno)) {
 };
 
 declare %private function viewItem:incipit($node as element(t:incipit)) {
-	<p lang="{ $node/@xml:lang }">
+	let $langLabel := normalize-space(string(viewItem:fulllang($node/@xml:lang)))
+	return <p lang="{ $node/@xml:lang }">
 		<b>
 			{
 				if ($node/@type = "supplication") then
@@ -3063,8 +3075,13 @@ declare %private function viewItem:incipit($node as element(t:incipit)) {
 					"Inscriptio"
 				else
 					"Incipit"
-			} ({ viewItem:fulllang($node/@xml:lang) }
-            ):</b>
+			}
+			{
+				if ($langLabel) then
+					concat(" (", $langLabel, ")")
+				else (
+				)
+			}:</b>
 		{ viewItem:TEI2HTML($node/node()) }
 	</p>
 };
@@ -4249,7 +4266,10 @@ declare function viewItem:TEI2HTML($nodes) {
 		case element(t:origPlace) return
 			viewItem:origplace($node)
 		case element(t:p) return
-			<p>{ viewItem:TEI2HTML($node/node()) }</p>
+			(: expand xi:fallback when prod taxonomy GET fails; hide sentinel. :)
+			if (normalize-space($node) = "Canonical taxonomy unavailable.") then (
+			) else
+				<p>{ viewItem:TEI2HTML($node/node()) }</p>
 		case element(t:pb) return
 			viewItem:pb($node)
 		case element(t:persName) return

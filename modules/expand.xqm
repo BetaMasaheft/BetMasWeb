@@ -456,16 +456,21 @@ declare function expand:tei2fulltei($nodes as node()*, $bibliography, $opts as m
 				let $mainid := $node/ancestor::t:TEI/@xml:id
 				let $taxid := $expand:canontax//t:category[@xml:id]
 				return if (not($mainid = $taxid/@xml:id)) then
-					(: Public HTTPS URI so XInclude works outside eXist. Always
-					   uses prod $expand:BMurl (not the local app host) so expanded
-					   TEI artefacts stay portable; xi:fallback covers offline.
-					   Served by GET /api/lists/canonicaltaxonomy.xml (BetMasWeb
-					   Roaster for now — should move to BetMasApi one day). :)
-					<xi:include
-						xmlns:xi="http://www.w3.org/2001/XInclude"
-						href="{ $expand:BMurl }api/lists/canonicaltaxonomy.xml"
-						parse="xml"
-					><xi:fallback><p>Canonical taxonomy unavailable.</p></xi:fallback></xi:include>
+					(: Prefer inlining the lists copy at expand time. Prod
+					   GET /api/lists/canonicaltaxonomy.xml currently 400s
+					   (nginx /api/ → Api without the Web exact-match), so
+					   xi:include always took the fallback and baked
+					   "Canonical taxonomy unavailable." into encodingDesc.
+					   Keep the public xi:include only when the local doc is
+					   missing so offline/portable consumers still have a URI. :)
+					if (exists($expand:canontax/*)) then
+						$expand:canontax/*
+					else
+						<xi:include
+							xmlns:xi="http://www.w3.org/2001/XInclude"
+							href="{ $expand:BMurl }api/lists/canonicaltaxonomy.xml"
+							parse="xml"
+						><xi:fallback><p>Canonical taxonomy unavailable.</p></xi:fallback></xi:include>
 				else (
 				),
 				<refsDecl xmlns="http://www.tei-c.org/ns/1.0">

@@ -1,8 +1,9 @@
 xquery version "3.1" encoding "UTF-8";
 
 (:~
- : XQSuite for expand taxonomy XInclude (BetMasWeb#89).
- : Expanded export must reference a public URI, not xmldb:exist.
+ : XQSuite for expand taxonomy in encodingDesc (BetMasWeb#89).
+ : When lists/canonicaltaxonomy.xml is present, expand inlines classDecl
+ : (prod XInclude GET is broken). xi:include remains only as a no-local fallback.
  :)
 module namespace tsexpandtax = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/ts-expand-taxonomy";
 
@@ -26,21 +27,27 @@ declare variable $tsexpandtax:tei := <TEI xmlns="http://www.tei-c.org/ns/1.0" xm
 declare variable $tsexpandtax:encodingDesc := $tsexpandtax:tei//t:encodingDesc;
 
 (:~
- : Expand must emit xi:include with the public taxonomy URI (not xmldb:exist).
+ : With local lists taxonomy present, expand inlines classDecl (no xi:include).
  :)
-declare
-	%test:assertEquals("https://betamasaheft.eu/api/lists/canonicaltaxonomy.xml")
-function tsexpandtax:include-href-is-public-uri() {
+declare %test:assertEquals("classDecl") function tsexpandtax:inlines-local-classDecl() {
 	let $out := expand:tei2fulltei($tsexpandtax:encodingDesc, ())
-	return string($out//xi:include/@href)
+	return local-name(($out//t:classDecl)[1])
 };
 
 (:~
- : No eXist-private URI left in the expanded encodingDesc include.
+ : No xi:include when the lists copy is available (avoid prod 400 fallback bake).
  :)
-declare %test:assertFalse function tsexpandtax:include-href-is-not-xmldb() {
-	let $href := string(expand:tei2fulltei($tsexpandtax:encodingDesc, ())//xi:include/@href)
-	return starts-with($href, "xmldb:")
+declare %test:assertTrue function tsexpandtax:no-xi-include-when-local-tax-present() {
+	let $out := expand:tei2fulltei($tsexpandtax:encodingDesc, ())
+	return empty($out//xi:include)
+};
+
+(:~
+ : Must not bake the unavailable sentinel when local tax exists.
+ :)
+declare %test:assertTrue function tsexpandtax:no-unavailable-sentinel-when-local() {
+	let $out := expand:tei2fulltei($tsexpandtax:encodingDesc, ())
+	return empty($out//t:p[normalize-space(.) = "Canonical taxonomy unavailable."])
 };
 
 (:~
