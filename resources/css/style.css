@@ -1253,8 +1253,7 @@ div.chapterText {
 	margin-right: 0.35em !important; /* Adds a relative space after every word */
 }
 
-/* remove gap at </hi> mid-word */
-.rend .word.is-split-end:last-child {
+.word.is-split-end {
 	margin-right: 0 !important;
 }
 
