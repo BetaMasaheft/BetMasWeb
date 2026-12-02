@@ -44,10 +44,7 @@ declare %test:assertTrue function tsexpandtax:no-taxonomy-xi-include() {
  : Must not bake the unavailable sentinel.
  :)
 declare %test:assertTrue function tsexpandtax:no-unavailable-sentinel() {
-	empty(
-		expand:tei2fulltei($tsexpandtax:encodingDesc, ())
-		//t:p[normalize-space(.) = "Canonical taxonomy unavailable."]
-	)
+	empty(expand:tei2fulltei($tsexpandtax:encodingDesc, ())//t:p[normalize-space(.) = "Canonical taxonomy unavailable."])
 };
 
 (:~
