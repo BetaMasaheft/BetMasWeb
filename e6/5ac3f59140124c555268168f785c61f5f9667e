@@ -1,0 +1,30 @@
+test/xqs/catalog-parity-oracle.xq
+  s_6e00cd0a4b2b67::t_aa3175c68aaf4f 161,163-165
+  s_6e00cd0a4b2b67::t_098f2f51836d66 213-214
+  s_6e00cd0a4b2b67::t_50e4e5efd92fab 42-48,59-71
+  s_6e00cd0a4b2b67::t_53d7fb5d89fba8 72
+test/CATALOG_ORACLE.md
+  s_6e00cd0a4b2b67::t_95d0b9d645f117 4-13
+  s_6e00cd0a4b2b67::t_5ffab7b1a1cb92 64-65
+.github/workflows/exist.yml
+  s_6e00cd0a4b2b67::t_88efa30f987883 108-109,112-136,150-151,153,161-164
+scripts/run-catalog-oracle.sh
+  s_6e00cd0a4b2b67::t_c782543b9966bc 172-182,185,197
+  s_6e00cd0a4b2b67::t_7550e29a6aa9d0 17-19,103-107,114,116-117,119-121,124-171,183-184,186-196,198-206,213
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e65ac3f59140124c555268168f785c61f5f9667e",
+  "prompts": {},
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "default"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
