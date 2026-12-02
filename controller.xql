@@ -214,7 +214,7 @@ else if ($exist:path = "/studies/list") then
                                                 absolute="yes"/>
                                         </dispatch> :)
 
-(: redirect to api all calls starting with /api/ ending with one of the specific rest modules :)
+(: morpho → parser app (Roaster); was /restxq before the parser move :)
 else if (contains($exist:path, "morpho")) then
 	let $url := concat("/apps/parser", util:unescape-uri($exist:path, "UTF-8"))
 	return <dispatch xmlns="http://exist.sourceforge.net/NS/exist">
@@ -223,13 +223,9 @@ else if (contains($exist:path, "morpho")) then
 			<set-header name="Cache-Control" value="no-cache" />
 		</forward>
 	</dispatch>
-else if (contains($exist:path, "Dillmann") and not(contains($exist:path, "PRS"))) then
-	<dispatch xmlns="http://exist.sourceforge.net/NS/exist">
-		<forward absolute="yes" url="{ concat("/restxq", $exist:path) }">
-			{ login:set-user($domain, (), false()) }
-			<set-header name="Cache-Control" value="no-cache" />
-		</forward>
-	</dispatch>
+(: Dillmann lives at /exist/apps/gez-en/ behind nginx location /Dillmann/.
+   Do not RestXQ-forward paths containing "Dillmann" — gez-en is Roaster-only
+   and nginx owns that prefix (BetMas#284 / jinntec nginx). :)
 
 (: RDF content negotiation - not implemented by any %rest: function in this app (served by
 another installed package under the shared /restxq/ mount), so this keeps going through the
