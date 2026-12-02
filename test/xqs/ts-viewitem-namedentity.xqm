@@ -156,3 +156,16 @@ declare %test:assertTrue function tsvine:persistent-empty-person-nolink-uses-cat
 	let $expected := normalize-space(string(catalog:label("PRS1854Amdase")))
 	return contains($html, $expected) and string-length($expected) gt 0
 };
+
+(:~
+ : msItem accordion button calls namedEntityTitleNoLink($msItem/t:title).
+ : Records with no direct title (ESma008) must not XPTY0004 on entity-label-string.
+ : @see https://github.com/BetaMasaheft/BetMasWeb/issues/332
+ :)
+declare %test:assertTrue function tsvine:msitem-without-title-does-not-xpty() {
+	try {
+		let $ms := <msItem xmlns="http://www.tei-c.org/ns/1.0" xml:id="ms_i1"><locus from="1" to="2" /></msItem>
+		let $html := tsvine:html(viewItem:msItem($ms))
+		return contains($html, "Item")
+	} catch * { false() }
+};
