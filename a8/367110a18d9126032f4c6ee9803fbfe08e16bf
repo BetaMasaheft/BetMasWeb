@@ -1,0 +1,19 @@
+build.xml
+  s_bf2650325640d2::t_2c48d68fdb64b7 28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a8367110a18d9126032f4c6ee9803fbfe08e16bf",
+  "prompts": {},
+  "sessions": {
+    "s_bf2650325640d2": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "427a9114-1d78-4707-89ae-301de4f387ce",
+        "model": "claude-opus-5-5-medium"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
