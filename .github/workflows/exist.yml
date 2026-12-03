@@ -7,6 +7,9 @@ on:
     branches: [master, main]
   pull_request:
     branches: [master, main]
+  # Manual only: the legacy-vs-catalog oracle walk (job `oracle`). Routine
+  # PR/push label coverage is the golden-set module inside `xqsuite`.
+  workflow_dispatch:
 
 concurrency:
   group: betmasweb-ci-${{ github.head_ref || github.ref_name }}
@@ -16,6 +19,10 @@ concurrency:
 # in parallel. GHA Buildx cache was not near-instant for suite rebuilds
 # (~6m bring-up); bit-identical docker load is the share path instead.
 # Aggregator job `build` keeps the historical required-check name.
+#
+# Routine label gate: test/xqs/ts-catalog-golden-labels.xqm runs in the
+# `xqsuite` job (it is listed in test-runner.xq). The `oracle` job runs only
+# on workflow_dispatch; its skipped result is fine for `build`.
 
 jobs:
   image:
@@ -103,33 +110,16 @@ jobs:
 
   oracle:
     name: Catalog oracle
+    # Manual dispatch only: the legacy walk depends on baked title type=full
+    # and is scheduled for removal once titles-off data ships. Routine PR and
+    # push coverage is the golden-label XQSuite module in the xqsuite job.
+    if: github.event_name == 'workflow_dispatch'
     needs: image
     runs-on: ubuntu-24.04
-    # Full chunked walk can exceed 55m on cold runners; smoke is minutes.
+    # Full chunked walk can exceed 55m on cold runners.
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Decide oracle scope
-        id: scope
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Push → always full. PR → full only when catalog/oracle inputs change
-          # (scripts/catalog-oracle-scope.sh; hermetic bats). Else LIMIT smoke.
-          paths=""
-          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            base="${{ github.event.pull_request.base.sha }}"
-            head="${{ github.sha }}"
-            paths="$(git diff --name-only "$base...$head")"
-            echo "Changed paths (first 50):"
-            printf '%s\n' "$paths" | head -50
-          fi
-          mode="$(scripts/catalog-oracle-scope.sh "${{ github.event_name }}" "$paths")"
-          echo "mode=$mode" >> "$GITHUB_OUTPUT"
-          echo "Oracle scope: $mode"
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -157,10 +147,9 @@ jobs:
           CATALOG_ORACLE_TRANSPORT: rest
           CATALOG_BACKEND_A: legacy
           CATALOG_BACKEND_B: catalog
-          # Full: 2k-case chunks, 10m/chunk. Smoke: single 1500-case request.
-          CATALOG_ORACLE_CHUNK: ${{ steps.scope.outputs.mode == 'full' && '2000' || '' }}
-          CATALOG_ORACLE_LIMIT: ${{ steps.scope.outputs.mode == 'smoke' && '1500' || '' }}
-          CATALOG_ORACLE_TIMEOUT: ${{ steps.scope.outputs.mode == 'full' && '600' || '900' }}
+          # Full walk: 2k-case chunks, 10m/chunk.
+          CATALOG_ORACLE_CHUNK: "2000"
+          CATALOG_ORACLE_TIMEOUT: "600"
         run: npm run gate:catalog-oracle
 
       - name: Upload catalog oracle result
@@ -212,6 +201,7 @@ jobs:
           path: test/cypress/screenshots/
 
   # Historical required-check name. Fails the workflow if any suite failed/cancelled.
+  # oracle is dispatch-only, so `skipped` is expected on PR/push and counts as OK.
   build:
     name: build
     needs: [xqsuite, oracle, cypress]
@@ -224,5 +214,5 @@ jobs:
           echo "oracle=${{ needs.oracle.result }}"
           echo "cypress=${{ needs.cypress.result }}"
           test "${{ needs.xqsuite.result }}" = "success"
-          test "${{ needs.oracle.result }}" = "success"
+          test "${{ needs.oracle.result }}" = "success" || test "${{ needs.oracle.result }}" = "skipped"
           test "${{ needs.cypress.result }}" = "success"
