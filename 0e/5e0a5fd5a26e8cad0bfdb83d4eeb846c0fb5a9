@@ -1,0 +1,22 @@
+modules/catalog.xqm
+  s_bf2650325640d2::t_5b2ce09acf4479 169-185
+  s_bf2650325640d2::t_9ec8ac8413af61 207-211
+  s_bf2650325640d2::t_3cfbb2f1258c3d 145
+  s_bf2650325640d2::t_574a4178ae9996 168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0e5e0a5fd5a26e8cad0bfdb83d4eeb846c0fb5a9",
+  "prompts": {},
+  "sessions": {
+    "s_bf2650325640d2": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "427a9114-1d78-4707-89ae-301de4f387ce",
+        "model": "claude-opus-5-5-medium"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
