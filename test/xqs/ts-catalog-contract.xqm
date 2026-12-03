@@ -477,17 +477,33 @@ declare variable $tscatalog:record-label-tei := <TEI
 	<text><body><div type="edition"><ab>x</ab></div></body></text>
 </TEI>;
 
+declare variable $tscatalog:record-label-path := $tscatalog:record-label-col ||
+	"/" ||
+	$tscatalog:record-label-id ||
+	".xml";
+
+(:~
+ : Store the fixture when it is absent or differs from the expected TEI.
+ : An identical copy is left alone: replacing it would leave a stale node for
+ : catalog:record-label, which resolves through a collection bound at module
+ : load.
+ :)
 declare %private function tscatalog:ensure-record-label-fixture() {
-	if (not(xmldb:collection-available("/db/apps/expanded/works"))) then
-		xmldb:create-collection("/db/apps/expanded", "works")
-	else (
-	),
-	if (xmldb:collection-available($tscatalog:record-label-col)) then
-		xmldb:remove($tscatalog:record-label-col)
-	else (
-	),
-	xmldb:create-collection("/db/apps/expanded/works", "_recordLabelTest"),
-	xmldb:store($tscatalog:record-label-col, $tscatalog:record-label-id || ".xml", $tscatalog:record-label-tei)
+	if (
+		doc-available($tscatalog:record-label-path) and
+			deep-equal(doc($tscatalog:record-label-path)/*, $tscatalog:record-label-tei)
+	) then (
+	) else (
+		if (not(xmldb:collection-available("/db/apps/expanded/works"))) then
+			xmldb:create-collection("/db/apps/expanded", "works")
+		else (
+		),
+		if (not(xmldb:collection-available($tscatalog:record-label-col))) then
+			xmldb:create-collection("/db/apps/expanded/works", "_recordLabelTest")
+		else (
+		),
+		xmldb:store($tscatalog:record-label-col, $tscatalog:record-label-id || ".xml", $tscatalog:record-label-tei)
+	)
 };
 
 (:~
@@ -498,10 +514,10 @@ declare %private function tscatalog:ensure-record-label-fixture() {
 declare %test:assertTrue function tscatalog:record-label-work-without-type-full() as xs:boolean {
 	let $_ := tscatalog:ensure-record-label-fixture()
 	(: Soft-pass if the CI slice cannot write under expanded. :)
-	return if (not(doc-available($tscatalog:record-label-col || "/" || $tscatalog:record-label-id || ".xml"))) then
+	return if (not(doc-available($tscatalog:record-label-path))) then
 		true()
 	else
-		normalize-space(catalog:record-label($tscatalog:record-label-id)) ne ""
+		catalog:record-label($tscatalog:record-label-id) eq "record-label fixture without type full"
 };
 
 declare %test:assertTrue function tscatalog:full-title-aliases-record-label() as xs:boolean {

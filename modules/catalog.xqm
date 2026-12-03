@@ -142,9 +142,7 @@ declare function catalog:artifact-available($name as xs:string) as xs:boolean {
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
  :)
 declare function catalog:record-label($id as xs:string) as xs:string? {
-	(: Live collection()/id() — module-bound $catalog:expanded can miss docs
-	   stored after the catalog module was loaded (XQSuite fixtures). :)
-	let $resource := (collection($config:data-root)/id($id))[self::t:TEI][1]
+	let $resource := catalog:expanded-tei($id)
 	return if (empty($resource)) then (
 	) else
 		let $raw := switch (string($resource/@type))
@@ -168,6 +166,28 @@ declare function catalog:record-label($id as xs:string) as xs:string? {
 };
 
 (:~
+ : Expanded TEI record by xml:id. Look up through the module-bound
+ : $catalog:expanded: re-binding collection() over the whole expanded
+ : collection on every call is far more expensive than the id() itself and
+ : runs once per id in the labels bake. Only a miss falls back to a live
+ : collection(): documents stored after this module was loaded (XQSuite
+ : fixtures) are not in the bound set. The bound set is not refreshed either,
+ : so a document replaced or deleted after module load may come back stale.
+ : Callers that must see documents written earlier in the same query cannot
+ : rely on this function. Values that are not NCNames (wd:Q…, gn:…) can never
+ : match id(), so they skip the fallback.
+ :)
+declare %private function catalog:expanded-tei($id as xs:string) as element(t:TEI)? {
+	let $bound := ($catalog:expanded/id($id))[self::t:TEI][1]
+	return if (exists($bound)) then
+		$bound
+	else if ($id castable as xs:NCName) then
+		(collection($config:data-root)/id($id))[self::t:TEI][1]
+	else (
+	)
+};
+
+(:~
  : Bare betmas id from a ref attribute (URL or already bare).
  :)
 declare %private function catalog:bare-id($ref as xs:string?) as xs:string? {
@@ -188,7 +208,11 @@ declare %private function catalog:loc-label-from-ref($ref as xs:string?) as xs:s
 	let $id := catalog:bare-id($ref)
 	return if (empty($id)) then (
 	) else
-		let $tei := ((collection($config:data-root)/id($id))[self::t:TEI][1], ($catalog:raw/id($id))[self::t:TEI][1])[1]
+		let $expanded := catalog:expanded-tei($id)
+		let $tei := if (exists($expanded)) then
+			$expanded
+		else
+			($catalog:raw/id($id))[self::t:TEI][1]
 		let $from-tei := if (empty($tei)) then (
 		) else
 			normalize-space(string(selectors:place-name($tei)))
