@@ -1,0 +1,31 @@
+test/xqs/ts-catalog-contract.xqm
+  s_bf2650325640d2::t_869e9d1776bb6a 485,490,496-506
+  s_bf2650325640d2::t_699dfafbdaf834 520
+  s_bf2650325640d2::t_de6146c6003704 480-484,486-489,492
+  s_bf2650325640d2::t_d76ebcf3f84907 493-495
+  s_bf2650325640d2::t_dca6f4cc154e22 517
+modules/catalog.xqm
+  s_bf2650325640d2::t_e3c062fe46aced 213-215
+  s_bf2650325640d2::t_3cfbb2f1258c3d 145
+  s_bf2650325640d2::t_3fc40eec65809c 169-175
+  s_bf2650325640d2::t_5b2ce09acf4479 176-186,189
+  s_bf2650325640d2::t_7c22514b0befe5 168
+  s_bf2650325640d2::t_28264620180f56 187-188
+  s_bf2650325640d2::t_9ec8ac8413af61 211-212
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0d62db81cde8c397273f5adaa7170c79cacd425f",
+  "prompts": {},
+  "sessions": {
+    "s_bf2650325640d2": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "427a9114-1d78-4707-89ae-301de4f387ce",
+        "model": "claude-opus-5-5-medium"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
