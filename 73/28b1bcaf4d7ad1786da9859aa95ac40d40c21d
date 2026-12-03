@@ -1,0 +1,21 @@
+.github/workflows/reseed-golden-labels.yml
+  s_5f6411a41c5b48::t_9e800df2aa2f81 45-52,122-124,131-150,167-172,177,180
+scripts/golden-labels-diff.py
+  s_5f6411a41c5b48::t_fc1f7888c7213c 59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7328b1bcaf4d7ad1786da9859aa95ac40d40c21d",
+  "prompts": {},
+  "sessions": {
+    "s_5f6411a41c5b48": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "b03ac8af-6c01-4fca-96b7-7b0800f98dc8",
+        "model": "unknown"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
