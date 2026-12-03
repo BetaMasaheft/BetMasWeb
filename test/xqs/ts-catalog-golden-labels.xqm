@@ -54,13 +54,15 @@ declare %test:assertEmpty function tsgolden:label-mismatches() as xs:string* {
 	for $item in $items
 	let $id := string($item/@corresp)
 	let $expected := normalize-space($item)
-	let $actual := switch (string($item/@kind))
-		case "record" return
-			normalize-space(string(catalog:record-label($id)))
-		case "institution" return
-			normalize-space(string(($institutions[@xml:id = $id])[1]))
-		default return
-			"unknown kind " || string($item/@kind)
+	let $actual := try {
+		switch (string($item/@kind))
+			case "record" return
+				normalize-space(string(catalog:record-label($id)))
+			case "institution" return
+				normalize-space(string(($institutions[@xml:id = $id])[1]))
+			default return
+				"unknown kind " || string($item/@kind)
+	} catch * { "ERROR: " || string($err:code) || " " || string($err:description) }
 	where $actual ne $expected
 	return tsgolden:row($id, $expected, $actual)
 };
@@ -70,7 +72,8 @@ declare %test:assertEmpty function tsgolden:label-mismatches() as xs:string* {
  : test succeed with nothing to compare.
  :)
 declare %test:assertTrue function tsgolden:fixture-has-rows() as xs:boolean {
-	count(tsgolden:items()) ge 100
+	let $items := tsgolden:items()
+	return count($items) ge 100 and exists($items[@kind = "record"]) and exists($items[@kind = "institution"])
 };
 
 (:~

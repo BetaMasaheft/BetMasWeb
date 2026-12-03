@@ -77,10 +77,11 @@ uploads `test/catalog-oracle-result.json` whenever that file exists (`if: always
 
 Script default is `artifact` vs `catalog` (Debake Arm A): titles from
 `catalogs/labels.xml`, institutions from `catalogs/institutions.xml`, bibl
-presence via the catalog path (no bibl bake). **Exist CI** still uses
-`legacy`↔`catalog` because the Web CI image is `FROM betmas-data` (no labels
-bake). Override locally with `CATALOG_BACKEND_A=artifact` when Path A bake is
-present. Any pair via bindings is allowed. Case space: record IDs, text-part
+presence via the catalog path (no bibl bake). **Routine Exist CI** (PR/push) is
+gated by the golden label set (`ts-catalog-golden-labels`), not this walk; the
+legacy↔`catalog` chunked walk runs only on manual `workflow_dispatch`. Override
+locally with `CATALOG_BACKEND_A=artifact` when Path A bake is present. Any pair
+via bindings is allowed. Case space: record IDs, text-part
 `title/@corresp` IDs, retired IDs, institution IDs (one-sided = mismatch), and
 distinct `bm:` pointers in expanded. Both backend resolvers run independently
 even when the backend names match. Chunk merge preserves `artifactReady`.
