@@ -1,0 +1,153 @@
+name: Re-seed golden labels
+
+# Manual only. Refreshes test/xqs/catalog-golden-labels.xml from the eXist image
+# CI builds (FROM betmas-data) and opens a pull request with the moved rows.
+# For project staff: see docs/GOLDEN-LABELS.md.
+#
+# The image build and compose bring-up below repeat the `image` job in
+# exist.yml and the exist-ci-stack action. They are not shared on purpose: the
+# action downloads an artifact this workflow does not have, and a re-seed is rare.
+#
+# Pull requests opened with GITHUB_TOKEN do not start other workflows. Close and
+# re-open the generated pull request once so the CI checks run.
+# Repository setting required: Actions > General > "Allow GitHub Actions to
+# create and approve pull requests".
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Branch to re-seed from and open the pull request against
+        required: false
+        default: main
+        type: string
+
+concurrency:
+  group: reseed-golden-labels
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  reseed:
+    name: Re-seed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      BASE: ${{ inputs.base }}
+      FIXTURE: test/xqs/catalog-golden-labels.xml
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.base }}
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: betmas-bot
+          password: ${{ secrets.BOT_CONTAINER_PAT }}
+
+      - name: Write seed.xq
+        run: printf '%s\n' "$SEED_XQ" > docker/seed.xq
+        env:
+          SEED_XQ: ${{ secrets.SEED_XQ }}
+
+      - name: Build eXist image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          tags: betmasweb-exist:local
+          load: true
+          secret-files: seed=docker/seed.xq
+
+      - name: Start the stack
+        run: docker compose up -d
+
+      - name: Wait for eXist to start
+        run: |
+          deadline=$((SECONDS + 120))
+          until grep -q "Server has started" < <(docker logs exist 2>&1); do
+            if (( SECONDS >= deadline )); then
+              echo "eXist did not start within 120s" >&2
+              docker logs exist || true
+              exit 1
+            fi
+            echo "Still waiting..."
+            sleep 2
+          done
+          # Bounded settle sleep, not a wait-for-healthy loop.
+          sleep 15
+
+      # POST the script as an eXist REST query; wrap=no returns the bare
+      # goldenLabels document. The script is not deployed in the app, so it is
+      # sent from the checkout. The seed guards raise one error that lists every
+      # rejected row; that list fails the run and no pull request is opened.
+      - name: Run the seed script
+        run: |
+          set -uo pipefail
+          jq -Rsr '
+            "<query xmlns=\"http://exist.sourceforge.net/NS/exist\" wrap=\"no\"><text>" + @html
+            + "</text><properties><property name=\"indent\" value=\"no\"/>"
+            + "<property name=\"omit-xml-declaration\" value=\"yes\"/></properties></query>"
+          ' scripts/seed-catalog-golden-labels.xq > "$RUNNER_TEMP/seed-query.xml"
+          if ! curl --fail-with-body --silent --show-error --user "admin:" \
+            --header "Content-Type: application/xml" \
+            --data-binary "@$RUNNER_TEMP/seed-query.xml" \
+            --max-time 3000 \
+            --output "$RUNNER_TEMP/seed-response.txt" \
+            "http://127.0.0.1:8080/exist/rest/db"; then
+            rejected=$(grep -o 'REJECTED .*' "$RUNNER_TEMP/seed-response.txt" | sed -E "s/ \[at line.*//; s/&apos;/'/g; s/&quot;/\"/g; s/&lt;/</g; s/&gt;/>/g; s/&amp;/\&/g" || true)
+            if [ -n "$rejected" ]; then
+              {
+                echo "### Seed guards rejected these rows"
+                echo
+                echo "Choose another id for each in scripts/seed-catalog-golden-labels.xq, then run this workflow again."
+                echo
+                echo '```'
+                echo "$rejected"
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+              echo "::error title=Seed guards rejected rows::$(echo "$rejected" | tr '\n' ';')"
+            else
+              echo "::error title=Seed script failed::see log"
+              cat "$RUNNER_TEMP/seed-response.txt"
+            fi
+            exit 1
+          fi
+          # xst execute ends the file with a newline; REST does not.
+          printf '\n' >> "$RUNNER_TEMP/seed-response.txt"
+          mv "$RUNNER_TEMP/seed-response.txt" "$FIXTURE"
+
+      - name: Open a pull request when labels moved
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- "$FIXTURE"; then
+            echo "No label moved; the committed fixture is already current." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git show "HEAD:$FIXTURE" > "$RUNNER_TEMP/old-fixture.xml"
+          counts=$(python3 scripts/golden-labels-diff.py "$RUNNER_TEMP/old-fixture.xml" "$FIXTURE" "$RUNNER_TEMP/pr-body.md")
+          echo "$counts" | tee -a "$GITHUB_STEP_SUMMARY"
+          branch="chore/reseed-golden-labels-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add "$FIXTURE"
+          git commit -m "test(catalog): re-seed golden labels" -m "Run ${GITHUB_RUN_ID}; ${counts}."
+          git push origin "$branch"
+          gh pr create --base "$BASE" --head "$branch" \
+            --title "test(catalog): re-seed golden labels (run ${GITHUB_RUN_ID})" \
+            --body-file "$RUNNER_TEMP/pr-body.md"
+          # Best effort: the milestone may not exist on a fork; projects need a
+          # token with project scope, which GITHUB_TOKEN does not have.
+          gh pr edit "$branch" --milestone Debake || echo "::warning::Could not set milestone Debake"
+
+      - name: Show eXist logs on failure
+        if: failure()
+        run: docker logs exist || true
