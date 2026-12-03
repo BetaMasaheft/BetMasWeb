@@ -1,0 +1,23 @@
+docs/CATALOG.md
+  s_5f6411a41c5b48::t_060c3f1e83ccd0 110
+test/CATALOG_ORACLE.md
+  s_5f6411a41c5b48::t_451d8872102dc7 11-14
+docs/GOLDEN-LABELS.md
+  s_5f6411a41c5b48::t_61db672f293e0e 1-89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7022c590a1f1742ab51b9125e2e002922b7309d9",
+  "prompts": {},
+  "sessions": {
+    "s_5f6411a41c5b48": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "b03ac8af-6c01-4fca-96b7-7b0800f98dc8",
+        "model": "claude-sonnet-5-5-high"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
