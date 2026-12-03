@@ -1,0 +1,23 @@
+test/xqs/ts-catalog-places-label.xqm
+  s_ac29702235fb41::t_e4cb02b27f0923 1-117
+test/xqs/test-runner-catalog.xq
+  s_ac29702235fb41::t_560baa6d867b6d 18
+test/xqs/test-runner.xq
+  s_ac29702235fb41::t_3ee098c79e5594 68,149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "56dc8693461c145e5e16705217eb06a7b51c822e",
+  "prompts": {},
+  "sessions": {
+    "s_ac29702235fb41": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "87209b41-829e-4487-aa7b-94f693da63dc",
+        "model": "claude-sonnet-5-5-high"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
