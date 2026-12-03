@@ -1,0 +1,23 @@
+test/CATALOG_ORACLE.md
+  s_9ff62042682524::t_5faf3a35acc302 80-84
+test/xqs/ts-catalog-golden-labels.xqm
+  s_9ff62042682524::t_7f9c5309d8dd13 75
+  s_9ff62042682524::t_4e481eb95aeaee 57-65
+  s_9ff62042682524::t_c4df87750d6ac0 76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "db66c0e12b279e909139cb68e99ee3470b6c964d",
+  "prompts": {},
+  "sessions": {
+    "s_9ff62042682524": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "146fc384-1c46-42f9-9bbc-f373b67ff4e8",
+        "model": "composer-2.5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
