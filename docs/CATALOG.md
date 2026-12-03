@@ -50,10 +50,14 @@ that is gated. Oracle Arm A defaults to the bake map (`artifact` =
 `titleCache` (Debake Task 6). Use `CATALOG_BACKEND_A=legacy` only for
 freeze-era compares.
 
-The **exist-db CI** job also runs the catalog parity oracle (`gate:catalog-oracle`)
-on PRs (REST `:8080`, CI uses `legacy`↔`catalog` until the image ships a labels
-bake; local script default is `artifact`↔`catalog`, Accept pins in
-`test/catalog-reviewed-mismatches.xml`) — see `test/CATALOG_ORACLE.md`.
+The **exist-db CI** routine label gate is the golden set: a pinned list of
+expected labels from `catalog:record-label` and `catalog:institutions("catalog")`,
+checked by `test/xqs/ts-catalog-golden-labels.xqm` inside the `xqsuite` job. The
+legacy↔catalog parity oracle (`gate:catalog-oracle`) no longer runs on PRs or
+pushes: it is manual dispatch only and is scheduled for removal once titles-off
+data ships (it compares against the legacy path that reads baked `type=full`
+titles). Local script default is `artifact`↔`catalog`, Accept pins in
+`test/catalog-reviewed-mismatches.xml` — see `test/CATALOG_ORACLE.md`.
 
 The CI no-writes gate rejects `update insert|value|delete|replace|rename` and
 `xmldb:store` outside an explicit allow-list (install, editors, expansion/
@@ -99,10 +103,13 @@ large list/catalog document under `/db/apps/lists` or `/db/apps/catalogs`.
 ## Tests
 
 - **bats** — smoke only (container / package / logs).
-- **XQSuite** — contract and selectors (`test/xqs/ts-catalog-*.xqm`).
+- **XQSuite** — contract and selectors (`test/xqs/ts-catalog-*.xqm`), plus the
+  golden-label gate (`ts-catalog-golden-labels.xqm`, fixture
+  `test/xqs/catalog-golden-labels.xml`). Re-seed with
+  `scripts/seed-catalog-golden-labels.xq`; see `test/CATALOG_ORACLE.md`.
 - **Cypress** — HTTP integration (e.g. work-text HTML regression in
   `test/cypress/e2e/items.cy.js`).
-- **Oracle** — `scripts/run-catalog-oracle.sh` with
+- **Oracle** (manual dispatch only) — `scripts/run-catalog-oracle.sh` with
   `CATALOG_ORACLE_TRANSPORT=rest` in CI (`legacy`↔`catalog` on betmas-data);
   script default `artifact`↔`catalog` when bake present. Requires
   `resolutionCallsA/B > 0` and `artifactReady` when either backend is
