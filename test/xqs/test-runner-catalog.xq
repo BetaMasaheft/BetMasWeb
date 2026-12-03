@@ -1,7 +1,7 @@
 xquery version "3.1";
 
 (:~
- : Focused XQSuite runner: catalog contract, selectors, and oracle helpers.
+ : Focused XQSuite runner: catalog contract, selectors, oracle helpers, and golden labels.
  :)
 declare namespace output = "http://www.w3.org/2010/xslt-xquery-serialization";
 
@@ -15,6 +15,7 @@ test:suite(
 	(
 		inspect:module-functions(xs:anyURI("ts-catalog-contract.xqm")),
 		inspect:module-functions(xs:anyURI("ts-catalog-selectors.xqm")),
-		inspect:module-functions(xs:anyURI("ts-catalog-oracle.xqm"))
+		inspect:module-functions(xs:anyURI("ts-catalog-oracle.xqm")),
+		inspect:module-functions(xs:anyURI("ts-catalog-golden-labels.xqm"))
 	)
 )
