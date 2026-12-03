@@ -1,0 +1,14 @@
+.github/workflows/exist.yml
+  h_ff0005bef58c9d 10-12,22-25,113-116,119,150-152,204,217
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ae662e1b1abfe38b40936f5a0089da034948a7b5",
+  "prompts": {},
+  "humans": {
+    "h_ff0005bef58c9d": {
+      "author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
