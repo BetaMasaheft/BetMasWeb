@@ -1,0 +1,49 @@
+test/xqs/ts-catalog-golden-labels.xqm
+  s_845d4d3617d894::t_bb256d5e830428 1-85
+scripts/seed-catalog-golden-labels.xq
+  s_845d4d3617d894::t_de6d59ca40c38d 1-117
+  s_845d4d3617d894::t_c31f3ea5b24875 118-120
+test/xqs/catalog-golden-labels.xml
+  s_ed1a0df9bb6790::t_a956684985dcea 1-107
+test/xqs/test-runner-catalog.xq
+  s_ed1a0df9bb6790::t_446b9b33244b63 4,18-19
+test/xqs/test-runner.xq
+  s_ed1a0df9bb6790::t_cb3fddc42f1b06 68,150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7e4ae8f024e0ef0b2dfa3cf28a0508007ab3dd2d",
+  "prompts": {},
+  "humans": {
+    "h_ff0005bef58c9d": {
+      "author": "duncdrum <d.paterson@me.com>"
+    }
+  },
+  "sessions": {
+    "s_845d4d3617d894": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "f88347f5-fbfc-43e3-8a2e-433a289a1c71",
+        "model": "claude-sonnet-5-5-high"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    },
+    "s_9ff62042682524": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "146fc384-1c46-42f9-9bbc-f373b67ff4e8",
+        "model": "composer-2.5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    },
+    "s_ed1a0df9bb6790": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "694f502a-a02d-40aa-aedf-24233b28e273",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
