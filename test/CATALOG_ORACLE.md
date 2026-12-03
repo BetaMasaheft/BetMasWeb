@@ -8,6 +8,10 @@ this oracle. `test/xqs/ts-catalog-golden-labels.xqm` runs in the existing
 `test/xqs/catalog-golden-labels.xml` (TEI namespace, like the lists the catalog
 reads; `t:item` with `corresp` and `kind`).
 
+Project staff: how to read a failure and refresh the pins from GitHub without a
+local eXist (the **Re-seed golden labels** workflow) is in
+[`docs/GOLDEN-LABELS.md`](../docs/GOLDEN-LABELS.md).
+
 | `kind`        | Expected value is compared with                                       |
 | ------------- | --------------------------------------------------------------------- |
 | `record`      | `normalize-space(catalog:record-label(corresp))`                      |

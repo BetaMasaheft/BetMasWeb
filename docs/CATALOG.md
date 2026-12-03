@@ -107,6 +107,7 @@ large list/catalog document under `/db/apps/lists` or `/db/apps/catalogs`.
   golden-label gate (`ts-catalog-golden-labels.xqm`, fixture
   `test/xqs/catalog-golden-labels.xml`). Re-seed with
   `scripts/seed-catalog-golden-labels.xq`; see `test/CATALOG_ORACLE.md`.
+  Staff guide and the **Re-seed golden labels** workflow: `docs/GOLDEN-LABELS.md`.
 - **Cypress** — HTTP integration (e.g. work-text HTML regression in
   `test/cypress/e2e/items.cy.js`).
 - **Oracle** (manual dispatch only) — `scripts/run-catalog-oracle.sh` with
