@@ -2,7 +2,8 @@ xquery version "3.1" encoding "UTF-8";
 
 (:~
  : Shared offline place-label resolution: process cache, the maintained
- : placeNamesLabels list, then the reference itself for wd:/gn:/pleiades: ids.
+ : placeNamesLabels list, the reference itself for wd:/gn:/pleiades: ids, then
+ : the structural place name of the expanded TEI (selectors:place-name).
  : Stale-aware serving of the generated place-labels.xml artifact lives only in
  : catalog:resolve-label via catalog:artifact; this module never doc()s the
  : catalogs collection, so a STALE pin cannot leak here. Authority HTTP helpers
@@ -16,11 +17,17 @@ declare namespace sparql = "http://www.w3.org/2005/sparql-results#";
 declare namespace feed = "http://www.w3.org/2005/Atom";
 
 import module namespace config = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/config" at "xmldb:exist:///db/apps/BetMasWeb/modules/config.xqm";
+import module namespace selectors = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/catalog-selectors" at "xmldb:exist:///db/apps/BetMasWeb/modules/catalog-selectors.xqm";
 import module namespace cache = "http://exist-db.org/xquery/cache";
 
 declare variable $places:CACHE := "catalog-place-labels";
 
 declare variable $places:list := doc("/db/apps/lists/placeNamesLabels.xml");
+
+(:~
+ : Expanded corpus, bound once per module instead of once per label call.
+ :)
+declare variable $places:expanded := collection($config:data-root);
 
 declare %private function places:cache-name() as xs:string {
 	let $ensure := cache:create($places:CACHE, map {"maximumSize": 10000, "expireAfterWrite": 86400})
@@ -39,6 +46,62 @@ declare function places:remember($ref as xs:string, $name as item()*) {
 	cache:put(places:cache-name(), $ref, $name)
 };
 
+(:~
+ : Bare record id from a ref: strips the canonical data prefix ($config:BMurl)
+ : or this instance's own origin ($config:appUrl), and any fragment.
+ :)
+declare %private function places:bare-id($ref as xs:string) as xs:string {
+	let $ref := replace($ref, "#.*$", "")
+	let $server := $config:appUrl || "/"
+	return if (starts-with($ref, $config:BMurl)) then
+		substring-after($ref, $config:BMurl)
+	else if ($config:appUrl ne "" and starts-with($ref, $server)) then
+		substring-after($ref, $server)
+	else
+		$ref
+};
+
+(:~
+ : TEI record for $id from the module-bound expanded collection. Falls back to a
+ : live collection() only on a miss, so records stored after module load (test
+ : fixtures) are still found; a record replaced or deleted after module load
+ : may come back stale from the bound set.
+ :)
+declare %private function places:expanded-tei($id as xs:string) as element(t:TEI)? {
+	let $bound := ($places:expanded/id($id))[self::t:TEI][1]
+	return if (exists($bound)) then
+		$bound
+	else if ($id castable as xs:NCName) then
+		(collection($config:data-root)/id($id))[self::t:TEI][1]
+	else (
+	)
+};
+
+(:~
+ : Structural place label for a BetMas place record. Accepts a bare xml:id or a
+ : record URL under $config:BMurl or $config:appUrl (an optional fragment is
+ : ignored), looks the TEI up with id(), and returns the same name
+ : catalog:record-label uses for place records. Never reads title type=full.
+ :
+ : @param $ref bare record id or record URL
+ : @return normalized place name, or the empty sequence when there is no TEI or
+ : the name is blank
+ : @see selectors:place-name
+ :)
+declare function places:structural-label($ref as xs:string) as xs:string? {
+	let $id := places:bare-id($ref)
+	return if (normalize-space($id) = "") then (
+	) else
+		let $tei := places:expanded-tei($id)
+		let $name := if (exists($tei)) then
+			normalize-space(string(selectors:place-name($tei)))
+		else
+			""
+		return if ($name = "") then (
+		) else
+			$name
+};
+
 declare function places:label($ref as xs:string) {
 	let $cached := cache:get(places:cache-name(), $ref)
 	return if (exists($cached)) then
@@ -50,7 +113,7 @@ declare function places:label($ref as xs:string) {
 		else if (places:external($ref)) then
 			$ref
 		else
-			collection($config:data-root)/id($ref)//t:title[@type = "full"]/text()
+			places:structural-label($ref)
 };
 
 declare function places:fetch($ref as xs:string) {
