@@ -1,0 +1,60 @@
+test/perf/record-label-timing.xq
+  s_bf2650325640d2::t_99243f04f65071 36-38
+  s_bf2650325640d2::t_afd99fe9a8174f 1-27,32-35
+  s_bf2650325640d2::t_10135e405da7e5 28-31
+  s_bf2650325640d2::t_8f7f8232d28abc 39-43
+test/perf/sample.xml
+  s_bf2650325640d2::t_580b3a4f712a57 1-563
+test/perf/run-variant.sh
+  s_bf2650325640d2::t_a40239261bd801 1-30
+test/perf/lookup-micro.xq
+  s_bf2650325640d2::t_a5def29c39f26a 50-52
+  s_bf2650325640d2::t_e31fae4557d73e 53-96
+  s_bf2650325640d2::t_b90094fa72624b 1-49
+test/perf/record-label-trace.xq
+  s_bf2650325640d2::t_3d46f5a3100ac6 21-23
+  s_bf2650325640d2::t_4256547b83950b 24
+  s_bf2650325640d2::t_e77eecfeae4c36 1-20
+test/perf/full-bake-compare.xq
+  s_bf2650325640d2::t_9e0ef19eebbd99 1-37
+  s_bf2650325640d2::t_8bb175e5c4c973 38-40
+  s_bf2650325640d2::t_ca33e8cf0e6690 41-52
+test/perf/sample_ids.py
+  s_bf2650325640d2::t_5da374d44db14f 1-97
+test/perf/summarize.py
+  s_bf2650325640d2::t_f143b7c59a5439 1-34,37-38,45-48
+  s_bf2650325640d2::t_fd59f3c8bb1f4d 35-36,39-44
+build.xml
+  s_bf2650325640d2::t_5b4a1a136562cb 26-27
+  s_bf2650325640d2::t_2c48d68fdb64b7 28
+modules/catalog.xqm
+  s_bf2650325640d2::t_9ec8ac8413af61 211-212
+  s_bf2650325640d2::t_3cfbb2f1258c3d 145
+  s_bf2650325640d2::t_5b2ce09acf4479 176-186,189
+  s_bf2650325640d2::t_3fc40eec65809c 169-175
+  s_bf2650325640d2::t_7c22514b0befe5 168
+  s_bf2650325640d2::t_28264620180f56 187-188
+  s_bf2650325640d2::t_e3c062fe46aced 213-215
+test/xqs/ts-catalog-contract.xqm
+  s_bf2650325640d2::t_869e9d1776bb6a 485,490,496-506
+  s_bf2650325640d2::t_dca6f4cc154e22 517
+  s_bf2650325640d2::t_de6146c6003704 480-484,486-489,492
+  s_bf2650325640d2::t_d76ebcf3f84907 493-495
+  s_bf2650325640d2::t_699dfafbdaf834 520
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c3946c14e121bbac0df1a2a7fb8be73714a0e1d0",
+  "prompts": {},
+  "sessions": {
+    "s_bf2650325640d2": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "427a9114-1d78-4707-89ae-301de4f387ce",
+        "model": "claude-opus-5-5-medium"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
