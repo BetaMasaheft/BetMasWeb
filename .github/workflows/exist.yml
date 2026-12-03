@@ -145,6 +145,9 @@ jobs:
 
       # REST on :8080 (compose). Chunked full runs emit progress per chunk so a
       # hung request fails that chunk instead of a silent 55m zero-byte curl.
+      # Web CI builds FROM betmas-data (no labels.xml bake). Mode A (artifact)
+      # needs Path A / app-image / catalogs-bake — use legacy here until then.
+      # Local default remains artifact via scripts/run-catalog-oracle.sh.
       - name: Catalog parity oracle (legacy vs catalog)
         timeout-minutes: 80
         env:

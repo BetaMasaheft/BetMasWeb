@@ -5,11 +5,12 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 QUERY="$ROOT/test/xqs/catalog-parity-oracle.xq"
 OUT="${CATALOG_ORACLE_OUT:-$ROOT/test/catalog-oracle-result.json}"
 
-# Defaults: legacy vs catalog parity (override via env). Local runs keep xst transport.
+# Defaults: artifact vs catalog (Debake Arm A). Override A=legacy for freeze-era.
+# Local runs keep xst transport.
 : "${EXISTDB_SERVER:=http://127.0.0.1:8082/exist}"
 : "${EXISTDB_USER:=admin}"
 : "${EXISTDB_PASS:=}"
-: "${CATALOG_BACKEND_A:=legacy}"
+: "${CATALOG_BACKEND_A:=artifact}"
 : "${CATALOG_BACKEND_B:=catalog}"
 : "${CATALOG_ORACLE_TRANSPORT:=xst}"
 : "${CATALOG_ORACLE_LIMIT:=}"
@@ -29,6 +30,10 @@ catalog_oracle_gate_ok() {
 		and .triageValidationPassed == true
 		and .resolutionCallsA > 0
 		and .resolutionCallsB > 0
+		and (
+			((.backendA // "") != "artifact" and (.backendB // "") != "artifact")
+			or (.artifactReady == true)
+		)
 	' "$1" >/dev/null
 }
 
@@ -57,7 +62,7 @@ catalog_oracle_print_report() {
 	printf '  2. For Accept: add a pinned row to test/catalog-reviewed-mismatches.xml\n'
 	printf '     (see suggested XML below). Re-run the gate after merge.\n'
 	printf '\n'
-	printf 'KIND\tKEY\tA (legacy)\tB (catalog)\n'
+	printf 'KIND\tKEY\tA\tB\n'
 	# Use a rare separator so empty A/B cells survive (tsv + read collapses them).
 	jq -r '
 		.mismatches[]
@@ -141,6 +146,7 @@ catalog_oracle_merge_chunks() {
 					backendA: $first.backendA,
 					backendB: $first.backendB,
 					comparisonMode: $first.comparisonMode,
+					artifactReady: (all(.[]; (.artifactReady // false) == true)),
 					limit: $first.limit,
 					start: 1,
 					totalCases: $first.totalCases,

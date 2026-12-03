@@ -20,9 +20,11 @@ declare option output:method "json";
 declare option output:media-type "application/json";
 
 (:~
- : First backend. Request parameter "backend-a" overrides this. Default legacy.
+ : First backend. Request parameter "backend-a" overrides this.
+ : Default artifact (Debake Arm A: labels.xml / institutions.xml maps).
+ : "legacy" remains available for freeze-era compares.
  :)
-declare variable $backend-a external := "legacy";
+declare variable $backend-a external := "artifact";
 
 (:~
  : Second backend. Request parameter "backend-b" overrides this. Default catalog.
@@ -78,43 +80,82 @@ else (
 );
 
 (:~
+ : Title labels from catalogs/labels.xml keyed by corresp (Arm A artifact map).
+ :)
+declare function local:labels-artifact-map() as map(*) {
+	if (not(doc-available("/db/apps/catalogs/labels.xml"))) then
+		map {}
+	else
+		map:merge(
+			for $item in doc("/db/apps/catalogs/labels.xml")//*[@corresp]
+			return map:entry(string($item/@corresp), normalize-space(string($item)))
+		)
+};
+
+(:~
  : Normalized institution labels keyed by @xml:id, built once per backend.
+ : artifact = institutions.xml only (no TEI re-derive).
  :)
 declare function local:institution-map($backend as xs:string) as map(*) {
-	map:merge(
-		for $item in catalog:institutions($backend)
-		return map:entry(string($item/@xml:id), normalize-space(string($item)))
-	)
+	if ($backend = "artifact") then
+		if (not(doc-available("/db/apps/catalogs/institutions.xml"))) then
+			map {}
+		else
+			map:merge(
+				for $item in doc("/db/apps/catalogs/institutions.xml")//t:item[@xml:id]
+				return map:entry(string($item/@xml:id), normalize-space(string($item)))
+			)
+	else
+		map:merge(
+			for $item in catalog:institutions($backend)
+			return map:entry(string($item/@xml:id), normalize-space(string($item)))
+		)
 };
 
 (:~
  : Resolves one case through one backend. legacy reaches the frozen
  : pre-Phase-2 chain in catalog-legacy.xqm. catalog uses this phase's own
- : resolution. A backend that raises is reported as an ERROR value so one
- : bad identifier cannot silence the whole run.
+ : resolution. artifact is bake maps only (titles: labels.xml; bibl falls
+ : through to catalog presence — titles are the Arm A cost win).
+ : A backend that raises is reported as an ERROR value so one bad identifier
+ : cannot silence the whole run.
  :
- : @param $backend "legacy" or "catalog"
+ : @param $backend "legacy", "catalog", or "artifact"
  : @param $kind "title" or "bibliography" (institutions use local:institution-map, not this)
  : @param $key the id or bm: pointer
+ : @param $title-artifact-map prebuilt labels map when backend is artifact; else unused
  : @return the normalized resolved value, or an ERROR string
  :)
-declare function local:resolve($backend as xs:string, $kind as xs:string, $key as xs:string) as xs:string {
-	if (not($backend = ("legacy", "catalog"))) then
+declare function local:resolve(
+	$backend as xs:string,
+	$kind as xs:string,
+	$key as xs:string,
+	$title-artifact-map as map(*)
+) as xs:string {
+	if (not($backend = ("legacy", "catalog", "artifact"))) then
 		error(xs:QName("oracle:UNKNOWN_BACKEND"), "Unknown oracle backend: " || $backend)
 	else
 		try {
 			if ($kind = "title") then
-				normalize-space(
-					string-join(
-						for $item in catalog:label($key, $backend)
-						return string($item),
-						" "
+				if ($backend = "artifact") then
+					($title-artifact-map($key), "")[1]
+				else
+					normalize-space(
+						string-join(
+							for $item in catalog:label($key, $backend)
+							return string($item),
+							" "
+						)
 					)
-				)
 			else
 				(: Phase 4 D1: EthioStudies vs lists markup/citation text may differ;
-				   gate presence via non-empty b:citation — see oraclelib:bibl-presence. :)
-				oraclelib:bibl-presence(catalog:bibl($key, $backend))
+				   gate presence via non-empty b:citation — see oraclelib:bibl-presence.
+				   artifact has no bibl bake — same presence rule as catalog. :)
+				let $bibl-backend := if ($backend = "artifact") then
+					"catalog"
+				else
+					$backend
+				return oraclelib:bibl-presence(catalog:bibl($key, $bibl-backend))
 		} catch * { "ERROR " || $err:code || ": " || $err:description }
 };
 
@@ -138,6 +179,16 @@ declare function local:mismatch-entry(
 
 let $institutions-a := local:institution-map($effective-backend-a)
 let $institutions-b := local:institution-map($effective-backend-b)
+let $titles-artifact-a := if ($effective-backend-a = "artifact") then
+	local:labels-artifact-map()
+else
+	map {}
+let $titles-artifact-b := if ($effective-backend-b = "artifact") then
+	local:labels-artifact-map()
+else
+	map {}
+let $artifact-ready := not($effective-backend-a = "artifact" or $effective-backend-b = "artifact") or
+	(doc-available("/db/apps/catalogs/labels.xml") and count(doc("/db/apps/catalogs/labels.xml")//*[@corresp]) gt 0)
 let $title-ids := distinct-values(
 	(
 		collection("/db/apps/expanded")/t:TEI/@xml:id/string()!normalize-space(.),
@@ -169,8 +220,8 @@ let $mismatches-resolved :=
 	for $case in $cases[.?kind = ("title", "bibliography")]
 	let $kind := $case?kind
 	let $key := $case?key
-	let $a := local:resolve($effective-backend-a, $kind, $key)
-	let $b := local:resolve($effective-backend-b, $kind, $key)
+	let $a := local:resolve($effective-backend-a, $kind, $key, $titles-artifact-a)
+	let $b := local:resolve($effective-backend-b, $kind, $key, $titles-artifact-b)
 	where $a ne $b
 	return local:mismatch-entry($kind, $key, $a, $b)
 let $mismatches-institutions :=
@@ -205,6 +256,7 @@ return serialize(
 		"backendA": $effective-backend-a,
 		"backendB": $effective-backend-b,
 		"comparisonMode": "resolved-values+bibl-presence",
+		"artifactReady": $artifact-ready,
 		"limit":
 			if (exists($effective-limit)) then
 				$effective-limit

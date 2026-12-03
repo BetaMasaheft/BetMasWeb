@@ -18,32 +18,37 @@ Chunk planning (`catalog_oracle_chunk_plan`) and JSON merge are covered by
 Compose in this repo only publishes **`:8080`** (Jetty via the CI stack). CI
 uploads `test/catalog-oracle-result.json` whenever that file exists (`if: always()`).
 
-Phase 2 compares `legacy` vs `catalog` (or any pair via bindings) across record
-IDs, text-part `title/@corresp` IDs, retired IDs,
-institution IDs (`catalog:institutions`, one-sided = mismatch), and distinct
-`bm:` pointers in expanded. Both backend resolvers run
-independently even when the backend names match.
+Script default is `artifact` vs `catalog` (Debake Arm A): titles from
+`catalogs/labels.xml`, institutions from `catalogs/institutions.xml`, bibl
+presence via the catalog path (no bibl bake). **Exist CI** still uses
+`legacy`↔`catalog` because the Web CI image is `FROM betmas-data` (no labels
+bake). Override locally with `CATALOG_BACKEND_A=artifact` when Path A bake is
+present. Any pair via bindings is allowed. Case space: record IDs, text-part
+`title/@corresp` IDs, retired IDs, institution IDs (one-sided = mismatch), and
+distinct `bm:` pointers in expanded. Both backend resolvers run independently
+even when the backend names match. Chunk merge preserves `artifactReady`.
 
 ## Comparison mode
 
 JSON field `comparisonMode` is `resolved-values+bibl-presence`:
 
-| Kind           | Compared value                                                                                                                                                                                                                                                                                                                            |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`        | Normalized label string (`catalog:label`)                                                                                                                                                                                                                                                                                                 |
-| `institutions` | Institution label via maps built once per backend                                                                                                                                                                                                                                                                                         |
-| `bibliography` | Presence only: `"hit"` if `catalog:bibl` returns an entry with **non-empty** `b:citation`, else `""`. Full-entry `serialize()` equality is not used — EthioStudies vs lists markup/citation text may differ (Phase 4 D1). Shared rule: `oraclelib:bibl-presence` in `test/xqs/catalog-oracle-lib.xqm` (XQSuite: `ts-catalog-oracle.xqm`). |
+| Kind           | Compared value                                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`        | Normalized label string (`catalog:label`, or `labels.xml` map when backend is `artifact`)                                                                                                                                                                                                                                                                                                               |
+| `institutions` | Institution label via maps built once per backend (`institutions.xml` when `artifact`; else `catalog:institutions`)                                                                                                                                                                                                                                                                                     |
+| `bibliography` | Presence only: `"hit"` if `catalog:bibl` returns an entry with **non-empty** `b:citation`, else `""`. Full-entry `serialize()` equality is not used — EthioStudies vs lists markup/citation text may differ (Phase 4 D1). Shared rule: `oraclelib:bibl-presence` in `test/xqs/catalog-oracle-lib.xqm` (XQSuite: `ts-catalog-oracle.xqm`). Backend `artifact` uses the catalog bibl path (no bibl bake). |
 
 The runner **always prints a summary** (and, when needed, a table of unreviewed
 rows plus suggested Accept XML). Empty CI logs used to happen because the old
 script `exit`ed on the gate check before printing.
 
-| Condition                                     | Default CI behaviour                                                                                   |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `unreviewedCount` > 0                         | **Warning** (`::warning::` annotations + log). Job stays green. Set `CATALOG_ORACLE_STRICT=1` to fail. |
-| `invalidReviewedEntries` ≠ 0                  | **Hard fail**                                                                                          |
-| `triageValidationPassed` is false             | **Hard fail**                                                                                          |
-| `resolutionCallsA` or `resolutionCallsB` is 0 | **Hard fail** (vacuous compare)                                                                        |
+| Condition                                                    | Default CI behaviour                                                                                   |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `unreviewedCount` > 0                                        | **Warning** (`::warning::` annotations + log). Job stays green. Set `CATALOG_ORACLE_STRICT=1` to fail. |
+| `invalidReviewedEntries` ≠ 0                                 | **Hard fail**                                                                                          |
+| `triageValidationPassed` is false                            | **Hard fail**                                                                                          |
+| `resolutionCallsA` or `resolutionCallsB` is 0                | **Hard fail** (vacuous compare)                                                                        |
+| either backend is `artifact` and `artifactReady` is not true | **Hard fail** (empty/missing `labels.xml` would vacate the title arm)                                  |
 
 Hermetic jq checks for that gate live in `test/gate-catalog-oracle.bats`.
 
@@ -84,7 +89,7 @@ EXISTDB_SERVER=http://127.0.0.1:8080/exist \
 EXISTDB_USER=admin EXISTDB_PASS= \
 CATALOG_ORACLE_TRANSPORT=rest \
 CATALOG_ORACLE_TIMEOUT=3300 \
-CATALOG_BACKEND_A=legacy CATALOG_BACKEND_B=catalog \
+CATALOG_BACKEND_A=artifact CATALOG_BACKEND_B=catalog \
 npm run gate:catalog-oracle
 
 # Local long REST when :8082 is published
@@ -92,6 +97,10 @@ EXISTDB_SERVER=http://127.0.0.1:8082/exist \
 EXISTDB_USER=admin EXISTDB_PASS= \
 CATALOG_ORACLE_TRANSPORT=rest \
 CATALOG_ORACLE_TIMEOUT=14400 \
+CATALOG_BACKEND_A=artifact CATALOG_BACKEND_B=catalog \
+scripts/run-catalog-oracle.sh
+
+# Freeze-era Arm A (legacy vs catalog)
 CATALOG_BACKEND_A=legacy CATALOG_BACKEND_B=catalog \
 scripts/run-catalog-oracle.sh
 ```

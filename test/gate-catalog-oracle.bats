@@ -63,6 +63,35 @@ load_gate() {
 	[ "$status" -ne 0 ]
 }
 
+@test "gate fails when artifact backend and artifactReady is false" {
+	printf '%s\n' '{
+		"unreviewedCount": 0,
+		"invalidReviewedEntries": 0,
+		"triageValidationPassed": true,
+		"resolutionCallsA": 10,
+		"resolutionCallsB": 10,
+		"backendA": "artifact",
+		"backendB": "catalog",
+		"artifactReady": false
+	}' >"$BATS_TEST_TMPDIR/bad.json"
+	run catalog_oracle_gate_ok "$BATS_TEST_TMPDIR/bad.json"
+	[ "$status" -ne 0 ]
+}
+
+@test "gate ok when artifact backend and artifactReady is true" {
+	printf '%s\n' '{
+		"unreviewedCount": 0,
+		"invalidReviewedEntries": 0,
+		"triageValidationPassed": true,
+		"resolutionCallsA": 10,
+		"resolutionCallsB": 10,
+		"backendA": "artifact",
+		"backendB": "catalog",
+		"artifactReady": true
+	}' >"$BATS_TEST_TMPDIR/ok.json"
+	catalog_oracle_gate_ok "$BATS_TEST_TMPDIR/ok.json"
+}
+
 @test "report lists unreviewed keys and suggested Accept XML" {
 	printf '%s\n' '{
 		"unreviewedCount": 1,
