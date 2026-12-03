@@ -1,0 +1,25 @@
+scripts/golden-labels-diff.py
+  s_5f6411a41c5b48::t_9ccff63696040a 1-70
+scripts/seed-catalog-golden-labels.xq
+  s_5f6411a41c5b48::t_59c557e8d70448 14-16
+  s_5f6411a41c5b48::t_b524f5406f5629 176-177,181-208
+.github/workflows/reseed-golden-labels.yml
+  s_5f6411a41c5b48::t_34c96bc2abd2f3 73
+  s_5f6411a41c5b48::t_441de0c547d908 1-72,74-153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "353fda5a2867434fbee68327506cdcb84ddb0cfc",
+  "prompts": {},
+  "sessions": {
+    "s_5f6411a41c5b48": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "b03ac8af-6c01-4fca-96b7-7b0800f98dc8",
+        "model": "claude-sonnet-5-5-high"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
