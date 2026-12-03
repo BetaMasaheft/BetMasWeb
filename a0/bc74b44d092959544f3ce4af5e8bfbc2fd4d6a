@@ -1,0 +1,19 @@
+test/xqs/ts-catalog-places-label.xqm
+  s_42b7ff6fe56162::t_83523950735a85 96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a0bc74b44d092959544f3ce4af5e8bfbc2fd4d6a",
+  "prompts": {},
+  "sessions": {
+    "s_42b7ff6fe56162": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "f483e62b-ed43-48cf-a77b-b22759c252a8",
+        "model": "unknown"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
