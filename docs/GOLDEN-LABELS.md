@@ -44,7 +44,7 @@ First ask: **did this pull request change anything about how labels are made?**
 | (a) `label-mismatches` fails and the pull request **changed catalog, selector or places code**          | The new code produces different labels. The list is the review | Read the rows. Is every new label what we want? **Yes:** run the workflow with **base** set to this pull request's branch name, so the refreshed list lands on top of it (steps below). **No:** the code is wrong; ask a developer to fix it.                                                |
 | (b) `label-mismatches` fails and the pull request **did not touch label code**, but data changed lately | The data changed, not the code. The list is out of date        | Run the **Re-seed golden labels** workflow with **base** `main` (steps below), check the pull request it opens, merge it, then bring the red pull request up to date (step 8). "Data changed lately" means: a new data image was built, records were re-expanded, or a record was edited.    |
 | (c) `record-ids-resolve-in-expanded` fails                                                              | A record in the list was deleted or renamed                    | **Ask a developer.** The workflow does not swap ids. The developer edits the id list in `scripts/seed-catalog-golden-labels.xq` (replacement of the same kind, per the comments on each group of ids, or drops the id) on a branch, then runs the workflow with **base** set to that branch. |
-| (d) `fixture-has-rows` fails                                                                            | The list file is missing or truncated                          | Not a data problem. Ask a developer. You can try (b) first: if the workflow's pull request restores the list, merge it and bring the red pull request up to date.                                                                                                                            |
+| (d) `fixture-has-rows` fails                                                                            | The list file is missing or truncated                          | Not a data problem. Ask a developer.                                                                                                                                                                                                                                                         |
 
 ## The `base` setting
 
@@ -63,8 +63,9 @@ The workflow builds the app from `base`, so labels reflect that branch's code.
 ## Run the Re-seed golden labels workflow
 
 1. On GitHub open the repository, then **Actions**, then **Re-seed golden labels**.
-2. Click **Run workflow**. Set **base** as described above (`main` unless the
-   table says otherwise). Click the green **Run workflow** button. It takes
+2. Open the **Run workflow** drop-down. Set **base** as described above (`main`
+   unless the table says otherwise). Click the green **Run workflow** button in
+   the drop-down. It takes
    roughly as long as the normal CI image build, so allow the better part of an
    hour.
 3. When it finishes it opens a pull request called
@@ -77,7 +78,9 @@ The workflow builds the app from `base`, so labels reflect that branch's code.
    The data is wrong or the code is: ask a developer.
 6. The automatic checks do not start by themselves on a pull request made by
    the workflow. On that pull request click **Close pull request**, then
-   **Reopen pull request**, and they will run.
+   **Reopen pull request**, and they will run. This only applies when **base**
+   was `main`; a re-seed pull request into another branch gets no checks of its
+   own — the red pull request's checks cover it after step 7.
 7. Merge it (**Merge pull request**, then **Confirm**).
 8. Open the pull request that was red. Near the bottom, click **Update branch**.
    If there is no such button, click **Close pull request**, then **Reopen pull
