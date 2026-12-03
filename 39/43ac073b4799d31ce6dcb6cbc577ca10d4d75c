@@ -1,0 +1,19 @@
+docs/GOLDEN-LABELS.md
+  s_5f6411a41c5b48::t_eb71a79d670720 42-61,66-69,77,79-89,93-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3943ac073b4799d31ce6dcb6cbc577ca10d4d75c",
+  "prompts": {},
+  "sessions": {
+    "s_5f6411a41c5b48": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "b03ac8af-6c01-4fca-96b7-7b0800f98dc8",
+        "model": "unknown"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
