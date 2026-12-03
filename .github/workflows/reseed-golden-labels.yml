@@ -42,6 +42,14 @@ jobs:
         with:
           ref: ${{ inputs.base }}
 
+      # Fail fast: a missing fixture must not look like "already current" later.
+      - name: Check the fixture exists at base
+        run: |
+          if ! git cat-file -e "HEAD:$FIXTURE"; then
+            echo "::error title=Fixture missing::$FIXTURE does not exist on '$BASE'. Pick a base branch that has the golden-label gate."
+            exit 1
+          fi
+
       - uses: docker/setup-buildx-action@v4
 
       - name: Log in to GitHub Container Registry
@@ -111,11 +119,33 @@ jobs:
                 echo "$rejected"
                 echo '```'
               } >> "$GITHUB_STEP_SUMMARY"
-              echo "::error title=Seed guards rejected rows::$(echo "$rejected" | tr '\n' ';')"
+              # GitHub workflow-command encoding for the annotation text.
+              annotation=$(printf '%s' "$rejected" | python3 -c 'import sys; print(sys.stdin.read().replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"), end="")')
+              echo "::error title=Seed guards rejected rows::${annotation}"
             else
               echo "::error title=Seed script failed::see log"
               cat "$RUNNER_TEMP/seed-response.txt"
             fi
+            exit 1
+          fi
+          # A 200 with the wrong body (error page, empty result) must not
+          # overwrite the fixture: require a goldenLabels root with items.
+          if ! python3 - "$RUNNER_TEMP/seed-response.txt" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          try:
+              root = ET.parse(sys.argv[1]).getroot()
+          except ET.ParseError as e:
+              sys.exit(f"response is not XML: {e}")
+          tei = "{http://www.tei-c.org/ns/1.0}"
+          if root.tag != tei + "goldenLabels":
+              sys.exit(f"unexpected root element {root.tag}")
+          if not root.findall(tei + "item"):
+              sys.exit("goldenLabels has no item")
+          PY
+          then
+            echo "::error title=Bad seed response::the response is not a goldenLabels document; fixture left untouched"
+            head -c 2000 "$RUNNER_TEMP/seed-response.txt"
             exit 1
           fi
           # xst execute ends the file with a newline; REST does not.
@@ -134,15 +164,20 @@ jobs:
           git show "HEAD:$FIXTURE" > "$RUNNER_TEMP/old-fixture.xml"
           counts=$(python3 scripts/golden-labels-diff.py "$RUNNER_TEMP/old-fixture.xml" "$FIXTURE" "$RUNNER_TEMP/pr-body.md")
           echo "$counts" | tee -a "$GITHUB_STEP_SUMMARY"
-          branch="chore/reseed-golden-labels-${GITHUB_RUN_ID}"
+          # Bytes changed but every label is the same (whitespace, comment): no PR.
+          if [[ "$counts" =~ ^changed=0\ unchanged=[0-9]+\ added=0\ removed=0\  ]]; then
+            echo "no label changes (the file differs only in bytes); no pull request opened." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="chore/reseed-golden-labels-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
           git add "$FIXTURE"
-          git commit -m "test(catalog): re-seed golden labels" -m "Run ${GITHUB_RUN_ID}; ${counts}."
+          git commit -m "test(catalog): re-seed golden labels" -m "Run ${GITHUB_RUN_ID} attempt ${GITHUB_RUN_ATTEMPT}; ${counts}."
           git push origin "$branch"
           gh pr create --base "$BASE" --head "$branch" \
-            --title "test(catalog): re-seed golden labels (run ${GITHUB_RUN_ID})" \
+            --title "test(catalog): re-seed golden labels (run ${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT})" \
             --body-file "$RUNNER_TEMP/pr-body.md"
           # Best effort: the milestone may not exist on a fork; projects need a
           # token with project scope, which GITHUB_TOKEN does not have.

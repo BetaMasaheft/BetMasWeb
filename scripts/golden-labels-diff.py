@@ -56,7 +56,7 @@ def main(old_path, new_path, body_path):
         lines.append("| (no label moved) | | |")
     lines += [
         "",
-        "Guide: `docs/GOLDEN-LABELS.md`. Merge this, then re-run the red pull request's checks.",
+        "Guide: `docs/GOLDEN-LABELS.md`. Merge this, then bring the red pull request up to date (Update branch).",
         "",
     ]
     with open(body_path, "w", encoding="utf-8") as out:
