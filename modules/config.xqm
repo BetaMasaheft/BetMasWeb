@@ -125,15 +125,13 @@ declare function config:appBase() as xs:string {
 		request:get-context-path() || "/apps/BetMasWeb"
 };
 
-declare variable $config:app-root := let $rawPath := system:get-module-load-path()
-let $modulePath := (: strip the xmldb: part :) if (starts-with($rawPath, "xmldb:exist://")) then
-	if (starts-with($rawPath, "xmldb:exist://embedded-eXist-server")) then
-		substring($rawPath, 36)
-	else
-		substring($rawPath, 15)
-else
-	$rawPath
-return substring-before($modulePath, "/modules");
+(:~
+ : Fixed install path (repo.xml target BetMasWeb). Same as $config:data-root /
+ : bmdata-root: the package always lands at /db/apps/BetMasWeb in prod, CI,
+ : and local compose. Avoids system:get-module-load-path() boilerplate; see
+ : https://github.com/BetaMasaheft/BetMasWeb/issues/263
+ :)
+declare variable $config:app-root := "/db/apps/BetMasWeb";
 
 (:~
  : Resolve an external service endpoint. A deployment relocates a service
@@ -251,14 +249,10 @@ declare function config:prefix-src($node as node(), $model as map(*), $src as xs
 };
 
 (:~
- : Resolve the given path using the current application context.
- : If the app resides in the file system,
+ : Resolve a path under $config:app-root (always the /db package install).
  :)
 declare function config:resolve($relPath as xs:string) {
-	if (starts-with($config:app-root, "/db")) then
-		doc(concat($config:app-root, "/", $relPath))
-	else
-		doc(concat("file://", $config:app-root, "/", $relPath))
+	doc(concat($config:app-root, "/", $relPath))
 };
 
 (:~
