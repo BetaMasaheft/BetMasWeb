@@ -13,6 +13,8 @@ declare namespace test = "http://exist-db.org/xquery/xqsuite";
 import module namespace coord = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/coord" at "xmldb:exist:///db/apps/BetMasWeb/modules/coordinates.xqm";
 import module namespace config = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/config" at "xmldb:exist:///db/apps/BetMasWeb/modules/config.xqm";
 
+declare variable $ann:col := collection($config:data-root);
+
 (:~
  : for the annotations in pelagios, decide based on id how to format the uri
  : wikidata.org/entity/ and not /wiki/ because it returns a 303
@@ -64,7 +66,7 @@ declare function ann:annotatedThing($node as element(), $tit, $id) {
 	let $PeriodO := if ($d//t:state[@type eq "existence"][@ref]) then
 		for $periodExistence in $d//t:state[@type eq "existence"][@ref]
 		let $periodid := string($periodExistence/@ref)
-		let $period := collection($config:data-root)/id($periodid)[1]
+		let $period := $ann:col/id($periodid)[1]
 		return ("dcterms:temporal <" || string(($period//t:sourceDesc//t:ref/@target)[1]) || ">;
  ")
 	else (

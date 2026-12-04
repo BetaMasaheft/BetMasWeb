@@ -24,6 +24,8 @@ declare variable $lists:collection-rootW := collection($config:data-rootW);
 
 declare variable $lists:collection-rootA := collection($config:data-rootA);
 
+declare variable $lists:bmdata-corpora := collection($config:bmdata-root || "/corpora");
+
 declare variable $lists:cal := doc($config:app-root || "/calendars/ethiopian.xml");
 
 (:~
@@ -3098,7 +3100,7 @@ declare function lists:corpora($node as node(), $model as map(*)) {
 			</thead>
 			<tbody>
 				{
-					for $corpus in collection($config:bmdata-root || "/corpora")//*:TEI
+					for $corpus in $lists:bmdata-corpora//*:TEI
 					let $id := string($corpus/@xml:id)
 					let $title := $corpus//t:titleStmt/t:title[1]/text()
 					order by $title

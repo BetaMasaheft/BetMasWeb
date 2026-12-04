@@ -19,6 +19,8 @@ declare variable $listIds:CACHE := "list-ids";
 
 declare variable $listIds:CACHE-TTL := 3600;
 
+declare variable $listIds:colMS := collection($config:data-rootMS);
+
 (:~
  : Groups values by a derived key, preserving input order within each group.
  :
@@ -80,7 +82,7 @@ declare %private function listIds:entry($repo as element(t:repository)) as map(*
  : @return the institution divs, ordered by title then institution ref
  :)
 declare %private function listIds:body() as element(div)* {
-	let $repos := collection($config:data-rootMS)//t:repository[contains(@ref, "INS")][not(ends-with(@ref, "IHA"))][not(
+	let $repos := $listIds:colMS//t:repository[contains(@ref, "INS")][not(ends-with(@ref, "IHA"))][not(
 		@ref eq "INS0004HMML"
 	)]
 	let $by-ref := listIds:bucket-by($repos, function ($repo) { string($repo/@ref) })

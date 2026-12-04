@@ -1123,7 +1123,7 @@ declare function expand:attributes($node, $bibliography, $opts as map(*)) {
 				substring-before($node/@corresp, "#")
 			else
 				$node/@corresp
-			let $file := collection("/db/apps/BetMasData/")/id($filename)
+			let $file := $titles:collection-root/id($filename)
 			return ($file//t:msIdentifier/t:idno)
 		) else (
 		)
@@ -1383,7 +1383,7 @@ declare function expand:biblCorrTok($corresp, $node) {
 			substring-before($anchornode/@corresp, "#")
 		else
 			$anchornode/@corresp
-		let $file := collection("/db/apps/BetMasData/")/id($filename)
+		let $file := $titles:collection-root/id($filename)
 		return ($file//t:msIdentifier/t:idno)
 	) else (
 	)

@@ -11,6 +11,24 @@ declare namespace test = "http://exist-db.org/xquery/xqsuite";
 
 import module namespace config = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/config" at "xmldb:exist:///db/apps/BetMasWeb/modules/config.xqm";
 
+declare variable $switch2:col-works := collection($config:data-rootW);
+
+declare variable $switch2:col-narratives := collection($config:data-rootN);
+
+declare variable $switch2:col-studies := collection($config:data-rootS);
+
+declare variable $switch2:col-persons := collection($config:data-rootPr);
+
+declare variable $switch2:col-places := collection($config:data-rootPl);
+
+declare variable $switch2:col-institutions := collection($config:data-rootIn);
+
+declare variable $switch2:col-authority-files := collection($config:data-rootA);
+
+declare variable $switch2:col-manuscripts := collection($config:data-rootMS);
+
+declare variable $switch2:col-all := collection($config:data-root);
+
 (:~
  : gets the collection name from one of the standard values of the attribute type in the TEI element
  :)
@@ -74,23 +92,23 @@ function switch2:collection($type) {
 declare function switch2:collectionVar($type) {
 	switch ($type)
 		case "works" return
-			collection($config:data-rootW)
+			$switch2:col-works
 		case "narratives" return
-			collection($config:data-rootN)
+			$switch2:col-narratives
 		case "studies" return
-			collection($config:data-rootS)
+			$switch2:col-studies
 		case "persons" return
-			collection($config:data-rootPr)
+			$switch2:col-persons
 		case "places" return
-			collection($config:data-rootPl)
+			$switch2:col-places
 		case "institutions" return
-			collection($config:data-rootIn)
+			$switch2:col-institutions
 		case "authority-files" return
-			collection($config:data-rootA)
+			$switch2:col-authority-files
 		case "manuscripts" return
-			collection($config:data-rootMS)
+			$switch2:col-manuscripts
 		default return
-			collection($config:data-root)
+			$switch2:col-all
 };
 
 (:~

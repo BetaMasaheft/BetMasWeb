@@ -16,6 +16,8 @@ import module namespace scriptlinks = "https://www.betamasaheft.uni-hamburg.de/B
 import module namespace nav = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/nav" at "xmldb:exist:///db/apps/BetMasWeb/modules/nav.xqm";
 import module namespace zc = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/zc" at "xmldb:exist:///db/apps/BetMasWeb/modules/zoteroCache.xqm";
 
+declare variable $error:colMS := collection($config:data-rootMS);
+
 declare function error:error($name as map(*)) {
 	switch ($name("type"))
 		case "user" return
@@ -72,9 +74,7 @@ declare function error:error($name as map(*)) {
 										<ul>
 											{
 												for $catalogue in
-													config:distinct-values(
-														collection($config:data-rootMS)//t:listBibl[@type eq "catalogue"]//t:ptr/@target
-													)
+													config:distinct-values($error:colMS//t:listBibl[@type eq "catalogue"]//t:ptr/@target)
 												(: cache-only: avoid N live Zotero calls on the catalogue error page :)
 												let $data := zc:bib("citations.xml", zc:normalize-tag(string($catalogue)))
 												order by $data

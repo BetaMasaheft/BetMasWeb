@@ -30,6 +30,10 @@ import module namespace morpho = "http://betamasaheft.eu/parser/morpho" at "xmld
 
 declare variable $q:col := collection($config:data-root);
 
+declare variable $q:col-ms := collection($config:data-rootMS);
+
+declare variable $q:col-in := collection($config:data-rootIn);
+
 declare variable $q:computed-subtype := "computed";
 
 declare variable $q:deleted := doc("/db/apps/lists/deleted.xml");
@@ -1368,7 +1372,7 @@ declare variable $q:CORPUS-STATS-CACHE-TTL := 3600;
  : @see https://github.com/BetaMasaheft/Manuscripts/issues/3505 tracks fixing the source data; this exclusion can be dropped once resolved
  :)
 declare %private function q:max-folia-candidates() as xs:integer* {
-	for $v in distinct-values(collection($config:data-rootMS)//t:extent/t:measure[@unit = "leaf"][not(@type)])
+	for $v in distinct-values($q:col-ms//t:extent/t:measure[@unit = "leaf"][not(@type)])
 	where $v castable as xs:integer
 	let $n := xs:integer($v)
 	where not($n = (1483, 2927, 5533))
@@ -1408,8 +1412,7 @@ declare function q:max-folia() as xs:integer {
  : @return the corpus's real written-lines candidates, empty if none are castable
  :)
 declare %private function q:max-written-lines-candidates() as xs:integer* {
-	for $v in
-		distinct-values(collection($config:data-rootMS)//t:layout[@subtype = $q:computed-subtype]/t:writtenLines/@quantity)
+	for $v in distinct-values($q:col-ms//t:layout[@subtype = $q:computed-subtype]/t:writtenLines/@quantity)
 	where $v castable as xs:integer
 	return xs:integer($v)
 };
@@ -4847,7 +4850,7 @@ declare function q:selectors($nodeName, $nodes, $type) {
 					</optgroup>
 				)
 			) else if ($type = "institutions") then (
-				let $institutions := collection($config:data-rootIn)//t:TEI/@xml:id
+				let $institutions := $q:col-in//t:TEI/@xml:id
 				for $institutionId in $nodes[. eq $institutions]
 				return <option value="{ $institutionId }">{ exptit:printTitleID($institutionId) }</option>
 			) else if ($type = "sex") then (

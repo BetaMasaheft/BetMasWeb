@@ -17,6 +17,8 @@ import module namespace switch2 = "https://www.betamasaheft.uni-hamburg.de/BetMa
 import module namespace iiifut = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/iiif-util" at "xmldb:exist:///db/apps/BetMasWeb/modules/iiif-util.xqm";
 import module namespace console = "http://exist-db.org/xquery/console";
 
+declare variable $viewer:colCh := collection($config:data-rootCh);
+
 (:~
  : templates:apply lookup function for this module, referenced by name
  : (viewer:lookup#2) at each of this module's templates:apply call sites
@@ -402,7 +404,7 @@ declare function viewer:allchojnacki($request as map(*)) {
 					<script type="text/javascript">
 						{
 							let $manifs :=
-								for $ch in collection($config:data-rootCh)//marc:record
+								for $ch in $viewer:colCh//marc:record
 								let $segnatura := $ch//marc:datafield[@tag = "852"]/marc:subfield[@code = "h"]/text()
 								return '{"manifestUri": "https://digi.vatlib.it/iiif/STP_' ||
 									string-join($segnatura) ||

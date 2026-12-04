@@ -16,6 +16,8 @@ import module namespace apprest = "https://www.betamasaheft.uni-hamburg.de/BetMa
 import module namespace error = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/error" at "xmldb:exist:///db/apps/BetMasWeb/modules/error.xqm";
 import module namespace config = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/config" at "xmldb:exist:///db/apps/BetMasWeb/modules/config.xqm";
 
+declare variable $compare:col := collection($config:data-root);
+
 declare variable $compare:meta := (
 	<meta
 		xmlns="http://www.w3.org/1999/xhtml"
@@ -29,7 +31,7 @@ declare function compare:compare($request as map(*)) {
 	let $workid as xs:string* := $request?parameters?workid
 	let $fullurl := ("?workid=" || $workid)
 	let $log := log:add-log-message($fullurl, sm:id()//sm:real/sm:username/string(), "compare")
-	let $w := collection($config:data-root)/id($workid)
+	let $w := $compare:col/id($workid)
 
 	let $Cmap := map {
 		"type": "item",

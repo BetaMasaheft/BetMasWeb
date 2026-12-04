@@ -2213,7 +2213,7 @@ declare function apprest:newselectors($nodeName, $path, $nodes, $type, $context)
 						</optgroup>
 					)
 			) else if ($type = "institutions") then (
-				let $institutions := collection($config:data-rootIn)//t:TEI/@xml:id
+				let $institutions := $apprest:collection-rootIn//t:TEI/@xml:id
 				for $institutionId in $nodes[. eq $institutions]
 				return <option value="{ $institutionId }">{ exptit:printTitle($institutionId) }</option>
 			) else if ($type = "sex") then (

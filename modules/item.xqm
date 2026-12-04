@@ -27,6 +27,10 @@ import module namespace charts = "https://www.betamasaheft.uni-hamburg.de/BetMas
 import module namespace LitFlow = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/LitFlow" at "xmldb:exist:///db/apps/BetMasWeb/modules/LitFlow.xqm";
 import module namespace refs = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/refs" at "xmldb:exist:///db/apps/BetMasWeb/modules/refs.xqm";
 
+declare variable $item2:collection-rootN := collection($config:data-rootN);
+
+declare variable $item2:collection-rootA := collection($config:data-rootA);
+
 (:~
  : templates:apply lookup function for this module, referenced by name
  : (item2:lookup#2) below instead of an inline closure - see
@@ -912,7 +916,7 @@ declare function item2:mainRelsPersons($this, $collection) {
 	let $document := $this
 	let $id := string($this/@xml:id)
 	let $w := $apprest:collection-rootW
-	let $n := collection($config:data-rootN)
+	let $n := $item2:collection-rootN
 	let $ms := $apprest:collection-rootMS
 	let $plin := $apprest:collection-rootPlIn
 	return (
@@ -1021,7 +1025,7 @@ declare function item2:mainRelsPlaces($this, $collection) {
 	let $document := $this
 	let $id := string($this/@xml:id)
 	let $w := $apprest:collection-rootW
-	let $n := collection($config:data-rootN)
+	let $n := $item2:collection-rootN
 	let $ms := $apprest:collection-rootMS
 	let $plin := $apprest:collection-rootPlIn
 	return (
@@ -1035,10 +1039,10 @@ declare function item2:mainRelsPlaces($this, $collection) {
 			for $corr in $this//t:relation[@name eq "betmas:formerlyAlsoListedAs"][contains(@active, $id)]
 			return $corr
 		let $same :=
-			for $corr in collection($config:data-root)//t:relation[@name eq "skos:exactMatch"][contains(@active, $id)]
+			for $corr in $exptit:col//t:relation[@name eq "skos:exactMatch"][contains(@active, $id)]
 			return $corr
 		let $samep :=
-			for $corr in collection($config:data-root)//t:relation[@name eq "skos:exactMatch"][contains(@passive, $id)]
+			for $corr in $exptit:col//t:relation[@name eq "skos:exactMatch"][contains(@passive, $id)]
 			return $corr
 		return <div class="mainrelations w3-display-container">
 			{
@@ -1083,7 +1087,7 @@ declare function item2:mainRelsPlaces($this, $collection) {
 							<ul class="w3-ul w3-hoverable">
 								{
 									for $s in $this//t:state[@type eq "existence"]/@ref
-									let $file := collection($config:data-rootA)/id($s)
+									let $file := $item2:collection-rootA/id($s)
 									let $name := $file//t:title[1]/text()
 									let $link := $file//t:sourceDesc//t:ref/@target
 									return <li class="nodot">
@@ -1172,7 +1176,7 @@ declare function item2:mainRelsWorks($this, $collection) {
 	let $document := $this
 	let $id := string($this/@xml:id)
 	let $w := $apprest:collection-rootW
-	let $n := collection($config:data-rootN)
+	let $n := $item2:collection-rootN
 	let $ms := $apprest:collection-rootMS
 	let $plin := $apprest:collection-rootPlIn
 	return (
@@ -1304,7 +1308,7 @@ declare function item2:mainRelsStudies($this, $collection) {
 	let $document := $this
 	let $id := string($this/@xml:id)
 	let $w := $apprest:collection-rootW
-	let $n := collection($config:data-rootN)
+	let $n := $item2:collection-rootN
 	let $ms := $apprest:collection-rootMS
 	let $plin := $apprest:collection-rootPlIn
 	return (
@@ -1429,7 +1433,7 @@ declare function item2:mainRelsNarratives($this, $collection) {
 	let $document := $this
 	let $id := string($this/@xml:id)
 	let $w := $apprest:collection-rootW
-	let $n := collection($config:data-rootN)
+	let $n := $item2:collection-rootN
 	let $ms := $apprest:collection-rootMS
 	let $plin := $apprest:collection-rootPlIn
 	return (
@@ -1490,12 +1494,12 @@ declare function item2:mainRelsAuthorityFiles($this, $collection) {
 	let $document := $this
 	let $id := string($this/@xml:id)
 	let $w := $apprest:collection-rootW
-	let $n := collection($config:data-rootN)
+	let $n := $item2:collection-rootN
 	let $ms := $apprest:collection-rootMS
 	let $plin := $apprest:collection-rootPlIn
 	return (
 		let $pass := concat("betmas:", $id)
-		let $relations := collection($config:data-rootN)//t:relation[@name eq "skos:broadMatch"][contains(@passive, $pass)]
+		let $relations := $item2:collection-rootN//t:relation[@name eq "skos:broadMatch"][contains(@passive, $pass)]
 		return if (count($relations) eq 0) then (
 		) else
 			<div class="mainrelations w3-container">
@@ -1564,7 +1568,7 @@ declare function item2:mainRelsInstitutions($this, $collection) {
 	let $document := $this
 	let $id := string($this/@xml:id)
 	let $w := $apprest:collection-rootW
-	let $n := collection($config:data-rootN)
+	let $n := $item2:collection-rootN
 	let $ms := $apprest:collection-rootMS
 	let $plin := $apprest:collection-rootPlIn
 	return (
@@ -1576,10 +1580,10 @@ declare function item2:mainRelsInstitutions($this, $collection) {
 			for $corr in $this//t:relation[@name eq "betmas:formerlyAlsoListedAs"][contains(@active, $id)]
 			return $corr
 		let $same :=
-			for $corr in collection($config:data-root)//t:relation[@name eq "skos:exactMatch"][contains(@active, $id)]
+			for $corr in $exptit:col//t:relation[@name eq "skos:exactMatch"][contains(@active, $id)]
 			return $corr
 		let $samep :=
-			for $corr in collection($config:data-root)//t:relation[@name eq "skos:exactMatch"][contains(@passive, $id)]
+			for $corr in $exptit:col//t:relation[@name eq "skos:exactMatch"][contains(@passive, $id)]
 			return $corr
 		return <div class="mainrelations w3-container">
 			<div class="relBox w3-panel w3-card-4 w3-gray">
@@ -2107,7 +2111,7 @@ Scrolling in this box will also show you a summary of all the occurences.  <a
 				}
 				{
 					if (starts-with($id, "NAR")) then (
-						let $file := collection($config:data-rootN)/id($id)
+						let $file := $item2:collection-rootN/id($id)
 						let $broadMatch := $file//t:relation[@name eq "skos:broadMatch"]/@passive
 						for $b in $broadMatch
 						let $broad := substring-after($b, "betmas:")

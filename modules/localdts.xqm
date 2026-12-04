@@ -160,7 +160,7 @@ declare function localdts:CollMember($id, $edition, $bmID, $page, $nav, $version
 					"title": "Beta maṣāḥǝft Manuscripts",
 					"description": "Collection of Ethiopic Manuscript transcriptions",
 					"@type": "Collection",
-					"totalItems": count(collection($config:data-rootMS)//t:div[@type eq "edition"][descendant::t:ab[text()]])
+					"totalItems": count($dtslib:collection-rootMS//t:div[@type eq "edition"][descendant::t:ab[text()]])
 				}
 			else if ($doc/@type eq "nar") then
 				map {
@@ -168,7 +168,7 @@ declare function localdts:CollMember($id, $edition, $bmID, $page, $nav, $version
 					"title": "Beta maṣāḥǝft Manuscripts",
 					"description": "Collection of narrative units of the Ethiopic tradition",
 					"@type": "Collection",
-					"totalItems": count(collection($config:data-rootN)//t:div[@type eq "edition"][descendant::t:ab[text()]])
+					"totalItems": count($dtslib:collection-rootN//t:div[@type eq "edition"][descendant::t:ab[text()]])
 				}
 			else if ($doc/@type eq "studies") then
 				map {
@@ -176,7 +176,7 @@ declare function localdts:CollMember($id, $edition, $bmID, $page, $nav, $version
 					"title": "Beta maṣāḥǝft Manuscripts",
 					"description": "Collection of Studies on the Ethiopic manuscript tradition",
 					"@type": "Collection",
-					"totalItems": count(collection($config:data-rootS)//t:div[@type eq "edition"][descendant::t:ab[text()]])
+					"totalItems": count($dtslib:collection-rootS//t:div[@type eq "edition"][descendant::t:ab[text()]])
 				}
 			else
 				map {
@@ -223,7 +223,7 @@ declare function localdts:Navigation(
 	let $parsedURN := dtslib:parseDTS($id)
 	let $BMid := $parsedURN//s:group[@nr = 3]/text()
 
-	let $mydoc := collection($config:data-root)/id($BMid)
+	let $mydoc := $dtslib:collection-root/id($BMid)
 	let $edition := $parsedURN//s:group[@nr = 4]
 	let $text := if ($edition/node()) then
 		dtslib:pickDivText($mydoc, $edition)

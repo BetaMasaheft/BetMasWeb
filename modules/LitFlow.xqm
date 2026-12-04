@@ -15,6 +15,10 @@ import module namespace math = "http://www.w3.org/2005/xpath-functions/math";
 import module namespace config = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/config" at "xmldb:exist:///db/apps/BetMasWeb/modules/config.xqm";
 import module namespace exptit = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/exptit" at "xmldb:exist:///db/apps/BetMasWeb/modules/exptit.xqm";
 
+declare variable $LitFlow:colW := collection($config:data-rootW);
+
+declare variable $LitFlow:colMS := collection($config:data-rootMS);
+
 declare function LitFlow:compareGroups($groups, $g1 as xs:string*, $g2 as xs:string*) {
 	(: select the starting group :)
 	for $kG1 in
@@ -102,9 +106,9 @@ declare function LitFlow:Sankey($filter, $type) {
 	let $Periods := doc(concat($config:data-rootA, "/taxonomy.xml"))//t:category[t:desc eq
 		"Periods"]//t:category/t:catDesc
 
-	let $DW := collection($config:data-rootW)//t:term[@key eq $Periods]
+	let $DW := $LitFlow:colW//t:term[@key eq $Periods]
 
-	let $DatedMss := collection($config:data-rootMS)//t:TEI[descendant::t:term[@key = $Periods]]
+	let $DatedMss := $LitFlow:colMS//t:TEI[descendant::t:term[@key = $Periods]]
 
 	let $works :=
 		for $dMS in $DatedMss
@@ -141,7 +145,7 @@ declare function LitFlow:Sankey($filter, $type) {
 					let $root := if ($type = "works") then
 						root($W)[descendant::t:term[@key eq $filter]]
 					else
-						collection($config:data-rootW)/id($id)[descendant::t:term[@key eq $filter]]
+						$LitFlow:colW/id($id)[descendant::t:term[@key eq $filter]]
 
 					let $keywords :=
 						for $k in $root//t:term

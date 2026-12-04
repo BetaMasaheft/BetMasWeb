@@ -15,8 +15,10 @@ import module namespace config = "https://www.betamasaheft.uni-hamburg.de/BetMas
 import module namespace string = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/string" at "xmldb:exist:///db/apps/BetMasWeb/modules/tei2string.xqm";
 import module namespace wiki = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/wiki" at "xmldb:exist:///db/apps/BetMasWeb/modules/wikitable.xqm";
 
+declare variable $aka:colPr := collection($config:data-rootPr);
+
 declare function aka:academics($request as map(*)) {
-	for $academic in collection($config:data-rootPr)//t:occupation[@type eq "academic"]
+	for $academic in $aka:colPr//t:occupation[@type eq "academic"]
 	let $title := normalize-space(string(exptit:printTitle($academic)))
 	let $zoterurl := "https://www.zotero.org/groups/ethiostudies/items/q/" || xmldb:encode-uri($title)
 	let $root := root($academic)
