@@ -1,0 +1,27 @@
+test/xqs/ts-resources-titlelookup.xqm
+  s_6e00cd0a4b2b67::t_59e3731c639eaa 57-59,61,65-69
+  s_6e00cd0a4b2b67::t_b40b5e8b2e6db9 85-86,88,91-95
+  s_6e00cd0a4b2b67::t_9d3b2a8d8cedaf 16
+modules/catalog.xqm
+  s_6e00cd0a4b2b67::t_d22013b8bb53e8 274-278,284,286-287
+test/xqs/ts-exptit-printtitle.xqm
+  s_6e00cd0a4b2b67::t_0b7c7921799243 47-48,50,52-56
+  s_6e00cd0a4b2b67::t_bcd845bb9bb806 72-73,75,77-81
+  s_6e00cd0a4b2b67::t_cfb9f59249ab31 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fffa45d0088e4fafb5374bf8d4c76590d3edd15d",
+  "prompts": {},
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "default"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
