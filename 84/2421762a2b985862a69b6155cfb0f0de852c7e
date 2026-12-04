@@ -1,0 +1,31 @@
+modules/editors.xqm
+  s_6e00cd0a4b2b67::t_77f2cef4a8b4d2 58-59
+test/xqs/ts-range-index-lookups.xqm
+  s_6e00cd0a4b2b67::t_1c24113fee6223 1-38,40-77
+  s_6e00cd0a4b2b67::t_ef28479d97d17c 39
+test/xqs/test-runner.xq
+  s_6e00cd0a4b2b67::t_612320d3c05677 176-177
+modules/catalog-places.xqm
+  s_6e00cd0a4b2b67::t_2e35bf748c58e2 110-111
+modules/zoteroCache.xqm
+  s_6e00cd0a4b2b67::t_bef008026b58ca 35-38,40-43
+modules/catalog.xqm
+  s_6e00cd0a4b2b67::t_e7380897cb6405 330-333
+  s_6e00cd0a4b2b67::t_575c444c50221d 461-462,466-468,480-483,504-505
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "842421762a2b985862a69b6155cfb0f0de852c7e",
+  "prompts": {},
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "gemini-4-neon"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
