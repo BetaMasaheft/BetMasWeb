@@ -1,0 +1,28 @@
+post-install.xq
+  s_6e00cd0a4b2b67::t_f87307c06d061e 36-54,56-68
+modules/queries.xqm
+  s_6e00cd0a4b2b67::t_ab72d0d8c267fa 30
+  s_6e00cd0a4b2b67::t_fc87d6b485e6b7 1970-1975
+modules/resources.xqm
+  s_6e00cd0a4b2b67::t_649c4ee8435288 949-950,952-960
+docker-compose.yml
+  s_6e00cd0a4b2b67::t_0ed460f76a4095 11-25
+modules/exptit.xqm
+  s_6e00cd0a4b2b67::t_7277280523f9aa 64-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2a664f457f384b293c8a9a9f2df9da5fcb13abae",
+  "prompts": {},
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "default"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
