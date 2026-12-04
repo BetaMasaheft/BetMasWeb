@@ -947,10 +947,10 @@ declare %private function lists:batch-resolve-titles-chunk($unresolved as xs:str
 			return map:entry(string($item/@corresp), $item/node())
 		)
 		let $genericTitles := map:merge(
-			for $node in $exptit:col/id($unresolved)
-			let $title := ($node//t:title[@type = "full"]/text())[1]
-			where exists($title)
-			return map:entry($node/@xml:id, $title)
+			for $id in $unresolved
+			let $title := catalog:baked-or-record-label($id)
+			where exists($title) and normalize-space($title) ne ""
+			return map:entry($id, $title)
 		)
 		return map:merge(
 			for $id in $unresolved

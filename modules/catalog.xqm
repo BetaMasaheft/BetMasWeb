@@ -270,6 +270,24 @@ declare function catalog:full-title($id as xs:string) as xs:string? {
 	catalog:record-label($id)
 };
 
+(:~
+ : Serve-path label: baked title type=full when present (titles-on), else
+ : catalog:record-label (titles-off / structural). Shared by batch resolve,
+ : printTitle, and query sort keys so they do not each re-express the check.
+ :)
+declare function catalog:baked-or-record-label($id as xs:string) as xs:string? {
+	if ($id = "") then (
+	) else
+		let $resource := catalog:expanded-tei($id)
+		let $full := if (empty($resource)) then (
+		) else
+			normalize-space(string(($resource//t:title[@type = "full"])[1]))
+		return if ($full) then
+			$full
+		else
+			catalog:record-label($id)
+};
+
 declare %private function catalog:raw-label($id as xs:string) {
 	let $label := catalog:corresp-label(catalog:artifact-doc("labels.xml"), $id)
 	return if (exists($label)) then

@@ -3,9 +3,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-# Explicit non-serving allow-list: installer, editors, expansion/admin jobs,
-# and tests which create isolated fixtures.
-allowed='^(\./)?(pre-install\.xql$|edit/|test/|modules/(expand|batchExpand|gitsync|generateFormattedBibliography)\.xqm$)'
+# Explicit non-serving allow-list: installer (pre-/post-install), editors,
+# expansion/admin jobs, and tests which create isolated fixtures.
+allowed='^(\./)?((pre|post)-install\.xq[l]?$|edit/|test/|modules/(expand|batchExpand|gitsync|generateFormattedBibliography)\.xqm$)'
 
 # Tracked exceptions: modules that still write and are reachable from a
 # request handler. Each entry must carry a note in docs/CATALOG.md saying why
