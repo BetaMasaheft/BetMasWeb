@@ -1,0 +1,84 @@
+restviews/viewer.xqm
+  s_6e00cd0a4b2b67::t_192f54bd1ef7f7 20-21
+  s_6e00cd0a4b2b67::t_ae161bbbad00c9 407
+modules/localdts.xqm
+  s_6e00cd0a4b2b67::t_5286f1b746eb73 163,171,179
+  s_6e00cd0a4b2b67::t_2b0de129416c58 226
+restviews/items.xqm
+  s_6e00cd0a4b2b67::t_09cfb52da41808 167
+  s_6e00cd0a4b2b67::t_9ae94f3f21db57 30-31
+modules/queries.xqm
+  s_6e00cd0a4b2b67::t_0c12f1ce3be98e 1375
+  s_6e00cd0a4b2b67::t_2a83d0f26e79e9 4853
+  s_6e00cd0a4b2b67::t_2f431efc4f8bc3 33-36
+modules/academics.xqm
+  s_6e00cd0a4b2b67::t_848dc121487164 18-19,21
+modules/resources.xqm
+  s_6e00cd0a4b2b67::t_8b019a12d49278 27-28
+  s_6e00cd0a4b2b67::t_f6f8f1be3c3673 3103
+modules/item.xqm
+  s_6e00cd0a4b2b67::t_a199993df848fe 30-33
+  s_6e00cd0a4b2b67::t_f84d9cc135cb8e 1502
+  s_6e00cd0a4b2b67::t_3d452c42ecc8a7 2114
+  s_6e00cd0a4b2b67::t_921336beebd5f7 1042,1045,1583,1586
+  s_6e00cd0a4b2b67::t_3132f48ece99c1 1090
+  s_6e00cd0a4b2b67::t_3382ca52acc4e0 919,1028,1179,1311,1436,1497,1571
+test/xqs/test-runner.xq
+  s_6e00cd0a4b2b67::t_64661d3e198f05 175-176
+  s_6e00cd0a4b2b67::t_d45f5be88787f1 90
+restviews/collatex.xqm
+  s_6e00cd0a4b2b67::t_51864ad56aeeca 210
+modules/expand.xqm
+  s_6e00cd0a4b2b67::t_08b724c39ef3d3 1386
+  s_6e00cd0a4b2b67::t_fa643e9949f6cf 1126
+modules/annotations.xqm
+  s_6e00cd0a4b2b67::t_4b1be9249bc5cf 69
+  s_6e00cd0a4b2b67::t_553b19a48be097 16-17
+modules/coordinates.xqm
+  s_6e00cd0a4b2b67::t_2c7560b526a363 25-26
+  s_6e00cd0a4b2b67::t_83b9d36e22ddcb 64
+modules/LitFlow.xqm
+  s_6e00cd0a4b2b67::t_3cf9a65f16d2d7 109,111
+  s_6e00cd0a4b2b67::t_1f23f82d423955 148
+  s_6e00cd0a4b2b67::t_b09d0111c23628 18-21
+modules/error.xqm
+  s_6e00cd0a4b2b67::t_f71e16fc2b6807 19-20
+restviews/compare.xqm
+  s_6e00cd0a4b2b67::t_a7942386a5e531 34
+  s_6e00cd0a4b2b67::t_3d75647cccfc6d 19-20
+test/xqs/ts-collection-hoisting.xqm
+  s_6e00cd0a4b2b67::t_c94896598e1ec0 50-51
+  s_6e00cd0a4b2b67::t_56d90196440246 54-55
+  s_6e00cd0a4b2b67::t_e19bd7a332efae 52-53
+  s_6e00cd0a4b2b67::t_06608a13b85a07 1-49,56-102
+modules/switch2.xqm
+  s_6e00cd0a4b2b67::t_f3eeb19807364b 95,97,99,101,103,105,107,109,111
+  s_6e00cd0a4b2b67::t_d2242e207bded2 14-31
+modules/dtslib.xqm
+  s_6e00cd0a4b2b67::t_73da97f95c2fcc 1266,1274
+modules/apprest.xqm
+  s_6e00cd0a4b2b67::t_e63bc0e4c53bb6 2216
+modules/titlesData.xqm
+  s_6e00cd0a4b2b67::t_b9f8550ab6558b 43-46
+  s_6e00cd0a4b2b67::t_d9adfda3d09df1 244
+  s_6e00cd0a4b2b67::t_0a9b532a64cd64 362
+restviews/ids.xqm
+  s_6e00cd0a4b2b67::t_f3b1a6ea346494 22-23
+  s_6e00cd0a4b2b67::t_09282e29d1fbce 85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cb54c69253cc29f5b2e456d2a24e16eded59bfb5",
+  "prompts": {},
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "gemini-4-neon"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
