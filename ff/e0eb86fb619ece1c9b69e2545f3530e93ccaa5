@@ -1,0 +1,21 @@
+modules/makeExpand.xql
+  s_6e00cd0a4b2b67::t_06a8b8ef65210c 23,29-32
+test/xqs/ts-batch-expand.xqm
+  s_6e00cd0a4b2b67::t_31448796d2906a 571-581
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ffe0eb86fb619ece1c9b69e2545f3530e93ccaa5",
+  "prompts": {},
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "gemini-4-neon"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
