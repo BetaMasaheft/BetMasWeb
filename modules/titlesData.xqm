@@ -40,6 +40,10 @@ declare variable $titles:collection-root := collection($config:bmdata-root);
 
 declare variable $titles:collection-rootPl := collection(concat($config:bmdata-root, "/places"));
 
+declare variable $titles:collection-rootIn := collection(concat($config:bmdata-root, "/institutions"));
+
+declare variable $titles:expanded := collection($config:data-root);
+
 (: establishes the different rules and priority to print a title referring to a record :)
 declare function titles:printTitle($node as element()) {
 	(: always look at the root of the given node parameter of the function and then switch :)
@@ -237,7 +241,7 @@ declare %test:assertTrue function titles:printTitleID-self-formerly-no-recurse()
 	let $deleted := doc("/db/apps/lists/deleted.xml")
 	let $id := (
 		(
-			for $rel in collection("/db/apps/expanded")//t:relation[@name = "betmas:formerlyAlsoListedAs"]
+			for $rel in $titles:expanded//t:relation[@name = "betmas:formerlyAlsoListedAs"]
 			let $active := normalize-space($rel/@active)
 			let $passive := normalize-space($rel/@passive)
 			let $bare := replace($passive, "^https?://[^/]+/", "")
@@ -355,7 +359,7 @@ declare function titles:switcher($type, $resource) {
 
 declare function titles:manuscriptLabelFormatter($resource) as xs:string {
 	let $repository-id := string(($resource//t:repository/@ref)[1])
-	let $repository := collection(concat($config:bmdata-root, "/institutions"))/id($repository-id)
+	let $repository := $titles:collection-rootIn/id($repository-id)
 	let $repository-name := $titles:institutionsList/id($repository-id)[1]/string()
 	let $repository-place := if (not($repository)) then
 		"No Institution record"

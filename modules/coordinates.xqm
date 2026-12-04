@@ -22,6 +22,8 @@ declare namespace test = "http://exist-db.org/xquery/xqsuite";
 
 import module namespace config = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/config" at "xmldb:exist:///db/apps/BetMasWeb/modules/config.xqm";
 
+declare variable $coord:collection-rootPlIn := collection($config:data-rootPl, $config:data-rootIn);
+
 (:~
  : tries to decide type of coordinate from content
  :)
@@ -59,7 +61,7 @@ declare function coord:coordType($coord as item()*, $string) {
 declare function coord:getCoords($placenameref as xs:string) {
 	if (starts-with($placenameref, $config:BMurl || "LOC") or starts-with($placenameref, $config:BMurl || "INS")) then
 		let $onlyid := substring-after($placenameref, $config:BMurl)
-		let $pRec := collection($config:data-rootPl, $config:data-rootIn)/id($onlyid)
+		let $pRec := $coord:collection-rootPlIn/id($onlyid)
 		return if ($pRec//t:geo[@rend eq "polygon"]/text()) then
 			for $point in tokenize($pRec//t:geo[@rend eq "polygon"], "\n")
 			let $p := normalize-space($point)

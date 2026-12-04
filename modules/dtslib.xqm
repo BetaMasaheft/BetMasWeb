@@ -1263,7 +1263,7 @@ declare function dtslib:CollMember($id, $edition, $bmID, $page, $nav, $version) 
 					"title": "Beta maṣāḥǝft Manuscripts",
 					"description": "Collection of Ethiopic Manuscript trasncriptions",
 					"@type": "Collection",
-					"totalItems": count(collection($config:data-rootMS)//t:div[@type eq "edition"][descendant::t:ab[text()]])
+					"totalItems": count($dtslib:collection-rootMS//t:div[@type eq "edition"][descendant::t:ab[text()]])
 				}
 			else if ($doc/@type eq "nar") then
 				map {
@@ -1271,7 +1271,7 @@ declare function dtslib:CollMember($id, $edition, $bmID, $page, $nav, $version) 
 					"title": "Beta maṣāḥǝft Manuscripts",
 					"description": "Collection of narrative units of the Ethiopic tradition",
 					"@type": "Collection",
-					"totalItems": count(collection($config:data-rootN)//t:div[@type eq "edition"][descendant::t:ab[text()]])
+					"totalItems": count($dtslib:collection-rootN//t:div[@type eq "edition"][descendant::t:ab[text()]])
 				}
 			else
 				map {

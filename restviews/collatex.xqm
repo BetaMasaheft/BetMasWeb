@@ -207,7 +207,7 @@ declare function collatex:getCollatexWitnessText($dtsURN) {
 	(: let $test := console:log($parsedURN) :)
 	let $id := $parsedURN//s:group[@nr = 1]/text()
 	let $edition := $parsedURN//s:group[@nr = 2]
-	let $file := collection($config:data-root)/id($id)[self::t:TEI]
+	let $file := $collatex:expanded/id($id)[self::t:TEI]
 	let $ref := string-join($parsedURN//s:group[@nr = 6]//text())
 	let $splitref := if (contains($ref, "-")) then
 		tokenize($ref, "-")

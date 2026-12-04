@@ -27,6 +27,8 @@ import module namespace dtsc = "https://www.betamasaheft.uni-hamburg.de/BetMasWe
 
 declare variable $restItem:deleted := doc("/db/apps/lists/deleted.xml");
 
+declare variable $restItem:col := collection($config:data-root);
+
 (:~
  : templates:apply lookup function for this module, referenced by name
  : (restItem:lookup#2) at each templates:apply call site here instead of
@@ -162,7 +164,7 @@ declare function restItem:ITEM($type, $id, $collection, $start, $end, $ref, $edi
 	return if (xdb:collection-available($coll)) then (
 		(: check if the item has been deleted :)
 		if ($restItem:deleted//t:item[. eq $id]) then (
-			let $formerlyListed := collection($config:data-root)//t:relation[@name = "betmas:formerlyAlsoListedAs" and
+			let $formerlyListed := $restItem:col//t:relation[@name = "betmas:formerlyAlsoListedAs" and
 				contains(@passive, $id)][1]
 			return if (count($formerlyListed) = 1) then
 				(: redirect to record containing formerly listed as :)

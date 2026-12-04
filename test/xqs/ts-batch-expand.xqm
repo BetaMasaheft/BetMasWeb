@@ -568,3 +568,14 @@ declare %test:assertError("batchExpand:EMPTY") function tsbatchexp:unmirrored-re
 declare %test:assertError("batchExpand:BAD_ROOT") function tsbatchexp:unmirrored-refuse-outside-betmasdata() {
 	batchExpand:expandUnmirrored("/db/apps/lists")
 };
+
+(:~
+ : BetMas#271: makeExpand.xql must opt into a long positive exist:timeout so a
+ : finite global watchdog query-timeout in conf.xml never kills large expand
+ : shards. Must be positive ms (eXist treats "-1" in exist:timeout as 0 ms).
+ :)
+declare %test:assertTrue function tsbatchexp:makeexpand-declares-positive-watchdog-timeout() {
+	let $src := util:binary-to-string(util:binary-doc("/db/apps/BetMasWeb/modules/makeExpand.xql"))
+	let $m := analyze-string($src, 'declare\s+option\s+exist:timeout\s+"([0-9]+)"\s*;')//fn:match/fn:group[@nr = "1"]
+	return exists($m) and xs:integer($m[1]) ge 3600000
+};

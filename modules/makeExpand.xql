@@ -20,11 +20,16 @@ xquery version "3.1" encoding "UTF-8";
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/312
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/313
  :)
+declare namespace exist = "http://exist.sourceforge.net/NS/exist";
 declare namespace output = "http://www.w3.org/2010/xslt-xquery-serialization";
 
 import module namespace batchExpand = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/batchExpand" at "batchExpand.xqm";
 import module namespace expand = "https://www.betamasaheft.uni-hamburg.de/BetMas/expand" at "xmldb:exist:///db/apps/BetMasWeb/modules/expand.xqm";
 
+(: Override global watchdog query-timeout (BetMas#271) for long batch shards.
+   Must be positive ms: eXist's XQueryWatchDog.setTimeoutFromOption treats <= 0
+   as immediate expiry rather than unlimited. :)
+declare option exist:timeout "7200000";
 declare option output:method "text";
 declare option output:media-type "text/plain";
 
