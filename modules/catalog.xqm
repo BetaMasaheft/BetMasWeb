@@ -270,6 +270,27 @@ declare function catalog:full-title($id as xs:string) as xs:string? {
 	catalog:record-label($id)
 };
 
+(:~
+ : Serve-path label for batch / printTitle / query sort. Prefer a baked
+ : title type=full when present (titles-on), else catalog:record-label
+ : (titles-off / structural). Bind the type=full sequence before taking
+ : the first item — parenthesized `($node//…[@x=…])[1]` defeats range
+ : indexes (see ts-range-index-lookups).
+ :)
+declare function catalog:baked-or-record-label($id as xs:string) as xs:string? {
+	if ($id = "") then (
+	) else
+		let $resource := catalog:expanded-tei($id)
+		let $full-titles := if (empty($resource)) then (
+		) else
+			$resource//t:title[@type = "full"]
+		let $full := normalize-space(string(head($full-titles)))
+		return if ($full) then
+			$full
+		else
+			catalog:record-label($id)
+};
+
 declare %private function catalog:raw-label($id as xs:string) {
 	let $label := catalog:corresp-label(catalog:artifact-doc("labels.xml"), $id)
 	return if (exists($label)) then
@@ -327,8 +348,10 @@ declare %private function catalog:deleted-label($id as xs:string, $deleted as el
 
 declare %private function catalog:resolve-label($id as xs:string) {
 	(: Live predicate — deleted.xml is small (~1k) and must match `. = $id`
-	   atomization; a load-time map diverged from test/list fixtures. :)
-	let $deleted := ($catalog:deleted//t:item[. = $id])[1]
+	   atomization; a load-time map diverged from test/list fixtures.
+	   Bind before head() so eXist uses the itemtext range index. :)
+	let $deleted-matches := $catalog:deleted//t:item[. = $id]
+	let $deleted := head($deleted-matches)
 	return if ($deleted) then
 		catalog:deleted-label($id, $deleted)
 	else if (starts-with($id, "sdc:")) then
@@ -456,11 +479,14 @@ declare %private function catalog:bibl-normalize($bm as xs:string) as xs:string 
  : @return the lists entry, or empty
  :)
 declare %private function catalog:bibl-from-lists($id as xs:string) as element(b:entry)? {
-	let $exact := ($catalog:bibliography//b:entry[@id = $id])[1]
+	let $exact-matches := $catalog:bibliography//b:entry[@id = $id]
+	let $exact := head($exact-matches)
 	return if ($exact) then
 		$exact
 	else
-		($catalog:bibliography//b:entry[@id = replace($id, ":", "_")])[1]
+		let $alt := replace($id, ":", "_")
+		let $alt-matches := $catalog:bibliography//b:entry[@id = $alt]
+		return head($alt-matches)
 };
 
 (:~
@@ -472,8 +498,10 @@ declare %private function catalog:bibl-from-lists($id as xs:string) as element(b
  :)
 declare %private function catalog:bibl-from-ethio($id as xs:string) as element(b:entry)? {
 	try {
-		let $cit := head(doc("/db/apps/EthioStudies/citations.xml")//*[@tag = $id])
-		let $div := ($cit//*:div[@class = "csl-entry"])[1]
+		let $cit-matches := doc("/db/apps/EthioStudies/citations.xml")//*[@tag = $id]
+		let $cit := head($cit-matches)
+		let $divs := $cit//*:div[@class = "csl-entry"]
+		let $div := head($divs)
 		return if (empty($div)) then (
 		) else
 			<entry xmlns="betmas.biblio" id="{ $id }">
@@ -494,7 +522,8 @@ declare %private function catalog:bibl-exception($id as xs:string) as element()?
 	let $doc := catalog:artifact("bibl-exceptions.xml")
 	return if (empty($doc)) then (
 	) else
-		($doc//*:entry[@bm = $id])[1]
+		let $matches := $doc//*:entry[@bm = $id]
+		return head($matches)
 };
 
 (:~

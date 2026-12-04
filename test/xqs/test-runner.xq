@@ -173,6 +173,7 @@ test:suite(
 		inspect:module-functions(xs:anyURI("ts-queries-worktypes.xqm")),
 		inspect:module-functions(xs:anyURI("ts-queries-ftpredicate.xqm")),
 		inspect:module-functions(xs:anyURI("ts-all-lucene-wildcard.xqm")),
-		inspect:module-functions(xs:anyURI("ts-collection-hoisting.xqm"))
+		inspect:module-functions(xs:anyURI("ts-collection-hoisting.xqm")),
+		inspect:module-functions(xs:anyURI("ts-range-index-lookups.xqm"))
 	)
 )

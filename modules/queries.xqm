@@ -27,6 +27,7 @@ import module namespace string = "https://www.betamasaheft.uni-hamburg.de/BetMas
 import module namespace charts = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/charts" at "xmldb:exist:///db/apps/BetMasWeb/modules/charts.xqm";
 import module namespace locus = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/locus" at "xmldb:exist:///db/apps/BetMasWeb/modules/locus.xqm";
 import module namespace morpho = "http://betamasaheft.eu/parser/morpho" at "xmldb:exist:///db/apps/parser/modules/morphoparser.xqm";
+import module namespace catalog = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/catalog" at "xmldb:exist:///db/apps/BetMasWeb/modules/catalog.xqm";
 
 declare variable $q:col := collection($config:data-root);
 
@@ -1966,7 +1967,7 @@ declare function q:text($q, $params) {
 					else
 						$ordered
 					for $TEI in $deduped
-					let $title := q:sortingkey($TEI//t:title[@type = "full"])
+					let $title := q:sortingkey(catalog:baked-or-record-label(string($TEI/@xml:id)))
 					order by $title[1]
 					return $TEI
 				default return
@@ -1975,7 +1976,6 @@ declare function q:text($q, $params) {
 					else
 						$query
 					for $TEI in $deduped
-					let $title := q:sortingkey($TEI//t:title[@type = "full"])
 					let $sort := q:enrichScore($TEI)
 					order by $sort descending
 					return $TEI

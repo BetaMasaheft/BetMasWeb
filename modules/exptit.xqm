@@ -61,7 +61,15 @@ declare function exptit:printTitle($titleMe) {
 		typeswitch ($titleMe)
 			case element() (: could be TEI or any other node, just go back to the top :) return
 				let $resource := root($titleMe)
-				return (: this is added by expanded.xql exptit relies on that :) $resource//t:title[@type = "full"]/text()
+				let $id := string(($resource/t:TEI/@xml:id, $resource/*/@xml:id)[1])
+				let $title := if ($id ne "") then
+					catalog:baked-or-record-label($id)
+				else (
+				)
+				return if (exists($title) and string-length($title) ge 1) then
+					$title
+				else
+					string($titleMe)
 
 			default return
 				(: the string could be really just anything, but in the expanded data, it will often be a URI, maybe prefixed with the official betmas URI. :)

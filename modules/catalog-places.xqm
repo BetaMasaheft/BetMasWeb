@@ -107,7 +107,8 @@ declare function places:label($ref as xs:string) {
 	return if (exists($cached)) then
 		$cached
 	else
-		let $listed := ($places:list//t:item[@corresp = $ref])[1]/text()
+		let $matches := $places:list//t:item[@corresp = $ref]
+		let $listed := head($matches)/text()
 		return if (exists($listed)) then
 			$listed
 		else if (places:external($ref)) then

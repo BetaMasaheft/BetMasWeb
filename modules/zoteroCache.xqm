@@ -32,12 +32,15 @@ declare function zc:bib($file as xs:string, $tag as xs:string) {
 	try { doc($zc:root || $file)//*[@tag = $tag]//*:div[@class = "csl-entry"] } catch * { () }
 };
 
-(: (...)[1]: @tag is meant to be unique within one file (verified against the
-real citation files - no duplicates today), but is reused across files, so
-guard against a future duplicate silently concatenating two citations'
-content together with no separator :)
+(: Bind before head(): @tag is meant to be unique within one file (verified
+against the real citation files - no duplicates today), but is reused across
+files, so guard against a future duplicate silently concatenating two citations'
+content together without defeating eXist's @tag range index :)
 declare function zc:cit($file as xs:string, $tag as xs:string) {
-	try { (doc($zc:root || $file)//*[@tag = $tag])[1]/node() } catch * { () }
+	try {
+		let $matches := doc($zc:root || $file)//*[@tag = $tag]
+		return head($matches)/node()
+	} catch * { () }
 };
 
 (:~

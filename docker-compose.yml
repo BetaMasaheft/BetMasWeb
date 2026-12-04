@@ -8,6 +8,21 @@ services:
         - seed
     image: betmasweb-exist:local
     container_name: exist
+    # Titles-off production parity: catalog backends (same knobs as BetMas
+    # compose). finish.xq captures these into services.xml when InitInstance
+    # runs; post-install.xq also writes them so the Web CI image — which does
+    # not re-run finish — serves through catalog:record-label rather than
+    # empty title[@type=full].
+    environment:
+      CATALOG_BACKEND_BIBL: catalog
+      CATALOG_BACKEND_INSTITUTIONS: catalog
+      CATALOG_BACKEND_WEB_LIST: catalog
+      CATALOG_BACKEND_API_REST: catalog
+      CATALOG_BACKEND_LABEL: catalog
+      CATALOG_BACKEND_LABELS: catalog
+      CATALOG_BACKEND_EXPTIT: catalog
+      CATALOG_BACKEND_API_TITLES: catalog
+      CATALOG_BACKEND_VIEW_ITEM: catalog
     ports:
       - "8080:8080"
     # Tighter timing than Docker's defaults (30s interval, 0s start_period) -
