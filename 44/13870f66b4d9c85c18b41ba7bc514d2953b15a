@@ -1,0 +1,35 @@
+modules/exptit.xqm
+  s_6e00cd0a4b2b67::t_bf84deb4850f17 64-70,72
+  s_6e00cd0a4b2b67::t_7277280523f9aa 71
+modules/catalog.xqm
+  s_6e00cd0a4b2b67::t_35ea1c8a775d64 273-290
+docker-compose.yml
+  s_6e00cd0a4b2b67::t_0ed460f76a4095 11-25
+modules/queries.xqm
+  s_6e00cd0a4b2b67::t_e48e48174dcb7c 1970
+  s_6e00cd0a4b2b67::t_ab72d0d8c267fa 30
+scripts/check-no-serving-writes.sh
+  s_6e00cd0a4b2b67::t_27dd4e654f7a77 6-8
+post-install.xq
+  s_6e00cd0a4b2b67::t_f87307c06d061e 36-54,56-67
+  s_6e00cd0a4b2b67::t_27d1ed49099d3f 68
+modules/resources.xqm
+  s_6e00cd0a4b2b67::t_56f4b745c6a666 950-952
+  s_6e00cd0a4b2b67::t_649c4ee8435288 953
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4413870f66b4d9c85c18b41ba7bc514d2953b15a",
+  "prompts": {},
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "default"
+      },
+      "human_author": null
+    }
+  }
+}
