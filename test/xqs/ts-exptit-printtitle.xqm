@@ -15,6 +15,7 @@ declare namespace t = "http://www.tei-c.org/ns/1.0";
 import module namespace exptit = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/exptit" at "../../modules/exptit.xqm";
 import module namespace titles = "https://www.betamasaheft.uni-hamburg.de/BetMas/titles" at "../../modules/titlesData.xqm";
 import module namespace config = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/config" at "../../modules/config.xqm";
+import module namespace catalog = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/catalog" at "../../modules/catalog.xqm";
 
 declare variable $tsprinttitle:cache-id := "INSTESTprintTitleBMurl77";
 
@@ -43,13 +44,16 @@ declare %test:tearDown function tsprinttitle:tearDown() {
 
 (:~
  : A BMurl-prefixed id that resolves still returns the resolved title
- : (regression guard on the fix below).
+ : under legacy (titleCache). Under catalog EXPTIT the cache is ignored,
+ : so the branch falls back to the original identifier.
  :)
-declare
-	%test:assertEquals("a distinctive cached title no fallback path could produce")
-function tsprinttitle:bmurl-prefixed-resolvable-id-returns-title() {
+declare %test:assertTrue function tsprinttitle:bmurl-prefixed-resolvable-id-returns-title() {
 	let $_ := titles:updateTitleCache($tsprinttitle:cache-id, $tsprinttitle:cache-title)
-	return string(exptit:printTitle($config:BMurl || $tsprinttitle:cache-id))
+	let $got := string(exptit:printTitle($config:BMurl || $tsprinttitle:cache-id))
+	return if (catalog:backend("exptit") eq "catalog") then
+		$got eq ($config:BMurl || $tsprinttitle:cache-id)
+	else
+		$got eq $tsprinttitle:cache-title
 };
 
 (:~
@@ -65,13 +69,16 @@ function tsprinttitle:bmurl-prefixed-unresolvable-id-falls-back-to-original() {
 
 (:~
  : A "betmas:"-prefixed id that resolves still returns the resolved
- : title (regression guard on the fix below).
+ : title under legacy. Under catalog EXPTIT, falls back to the original
+ : identifier (same Phase 5 titleCache gut as the BMurl branch).
  :)
-declare
-	%test:assertEquals("a distinctive cached title no fallback path could produce")
-function tsprinttitle:betmas-prefixed-resolvable-id-returns-title() {
+declare %test:assertTrue function tsprinttitle:betmas-prefixed-resolvable-id-returns-title() {
 	let $_ := titles:updateTitleCache($tsprinttitle:cache-id, $tsprinttitle:cache-title)
-	return string(exptit:printTitle("betmas:" || $tsprinttitle:cache-id))
+	let $got := string(exptit:printTitle("betmas:" || $tsprinttitle:cache-id))
+	return if (catalog:backend("exptit") eq "catalog") then
+		$got eq ("betmas:" || $tsprinttitle:cache-id)
+	else
+		$got eq $tsprinttitle:cache-title
 };
 
 (:~

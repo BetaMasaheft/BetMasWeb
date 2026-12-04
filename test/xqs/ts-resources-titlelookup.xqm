@@ -13,6 +13,7 @@ declare namespace t = "http://www.tei-c.org/ns/1.0";
 
 import module namespace lists = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/lists" at "../../modules/resources.xqm";
 import module namespace titles = "https://www.betamasaheft.uni-hamburg.de/BetMas/titles" at "../../modules/titlesData.xqm";
+import module namespace catalog = "https://www.betamasaheft.uni-hamburg.de/BetMasWeb/catalog" at "../../modules/catalog.xqm";
 
 declare variable $tsreslookup:cache-id := "INSTESTresourceLookupCache77";
 
@@ -53,18 +54,19 @@ declare %test:tearDown function tsreslookup:tearDown() {
 };
 
 (:~
- : A repository ref with a cache entry renders the cached title
- : directly - proven by seeding a title no live lookup against this
- : fixture (which has no matching institution record at all) could
- : otherwise produce.
+ : A repository ref with a cache entry renders the cached title under
+ : legacy EXPTIT. Under catalog, title-lookup-map is empty (Phase 5) so
+ : the option falls through to the bare id.
  :)
-declare
-	%test:assertEquals("a distinctive cached title no live lookup could produce")
-function tsreslookup:repo-dropdown-uses-cached-title() {
+declare %test:assertTrue function tsreslookup:repo-dropdown-uses-cached-title() {
 	let $_ := titles:updateTitleCache($tsreslookup:cache-id, $tsreslookup:cache-title)
 	let $model := map {"hits": $tsreslookup:fixture//t:ab}
 	let $form := lists:additionsform(<a />, $model)
-	return string($form//*:select[@id = "repo"]/*:option[@value = $tsreslookup:cache-id][1])
+	let $got := string($form//*:select[@id = "repo"]/*:option[@value = $tsreslookup:cache-id][1])
+	return if (catalog:backend("exptit") eq "catalog") then
+		$got eq $tsreslookup:cache-id
+	else
+		$got eq $tsreslookup:cache-title
 };
 
 (:~
@@ -80,14 +82,17 @@ declare %test:assertEquals("INSTESTresourceLookupMiss77") function tsreslookup:r
 };
 
 (:~
- : The lookup map contains a freshly-seeded cache entry.
+ : The lookup map contains a freshly-seeded cache entry under legacy.
+ : Under catalog EXPTIT the map is always empty (no stale cache serve).
  :)
-declare
-	%test:assertEquals("a distinctive cached title no live lookup could produce")
-function tsreslookup:lookup-map-contains-seeded-entry() {
+declare %test:assertTrue function tsreslookup:lookup-map-contains-seeded-entry() {
 	let $_ := titles:updateTitleCache($tsreslookup:cache-id, $tsreslookup:cache-title)
 	let $map := lists:title-lookup-map()
-	return map:get($map, $tsreslookup:cache-id)
+	let $got := map:get($map, $tsreslookup:cache-id)
+	return if (catalog:backend("exptit") eq "catalog") then
+		empty($got)
+	else
+		$got eq $tsreslookup:cache-title
 };
 
 (:~
