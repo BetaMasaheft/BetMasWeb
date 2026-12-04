@@ -55,7 +55,8 @@ function editors:editorKey($key as xs:string) as xs:string? {
 declare
 	%test:arg("key", "Pietro") %test:assertEquals("PL") %test:arg("key", "NOPE") %test:assertEquals("")
 function editors:editorNames($key as xs:string) as xs:string {
-	let $item := ($editors:doc//t:item[@n eq $key])[1]
+	let $matches := $editors:doc//t:item[@n eq $key]
+	let $item := head($matches)
 	return if (exists($item)) then
 		string($item/@xml:id)
 	else
