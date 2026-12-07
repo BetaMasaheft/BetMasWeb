@@ -1444,18 +1444,17 @@ declare %private function viewItem:witness($witness) {
 			}
 			{
 				if ($witness/@corresp) then
-					let $witid := viewItem:URI2ID($witness/@corresp)
-					return $witness//text()
+					let $corresp := ($witness/@corresp)[1]
+					let $witid := viewItem:URI2ID($corresp)
+					let $frag := if (contains($corresp, "#")) then
+						concat(" (item ", substring-after($corresp, "#"), ")")
+					else
+						""
+					return ($witness//text())[1] || $frag
 				else (
 				)
 			}
 		</a>
-		{
-			if (contains($witness/@corresp, "#")) then
-				substring-after($witness/@corresp, "#")
-			else (
-			)
-		}
 		{
 			if ($witness/@type) then
 				" (" || string($witness/@type) || ")"
