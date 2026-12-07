@@ -110,7 +110,7 @@ declare function scriptlinks:scriptStyle() {
 		   (empty in production, where nginx already rewrites the mount path
 		   away; "/exist/apps/BetMasWeb" in dev/CI) - see BetMasWeb#32. :)
 		<script type="text/javascript">{ 'var appBase = "' || config:appBase() || '";' }</script>,
-		<!-- listResponse: normalises list-valued API fields - see listItems(). -->
+		(: listResponse: normalises list-valued API fields - see listItems(). :)
 		<script
 			xmlns="http://www.w3.org/1999/xhtml"
 			src="{ config:appBase() }/resources/js/listResponse.js"
