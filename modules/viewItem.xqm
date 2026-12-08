@@ -3903,7 +3903,7 @@ declare function viewItem:div($node as element(t:div)) {
 				let $text := string($node/ancestor::t:TEI/@xml:id)
 				return if ($node/child::t:div[@type = "textpart"]) then (
 					viewItem:titletemplate($node, $text),
-					for $child in $node/node()
+					for $child in $node/node()[not(self::t:label)]
 					return if ($child/self::t:div) then
 						viewItem:div($child)
 					else
@@ -3933,11 +3933,7 @@ declare function viewItem:div($node as element(t:div)) {
 							else
 								attribute class { "w3-container w3-padding chapterText" }
 						}
-						{
-							(: if($node/t:ab) then viewItem:TEI2HTML($node/node()[not(self::t:label)]) else :) viewItem:TEI2HTML(
-								$node/node()
-							)
-						}
+						{ viewItem:TEI2HTML($node/node()[not(self::t:label)]) }
 					</div>,
 					if ($node/t:ab//t:app) then
 						<div class="w3-third row apparata ">
@@ -3977,10 +3973,21 @@ declare function viewItem:div($node as element(t:div)) {
 };
 
 declare %private function viewItem:titletemplate($div, $text) {
-	<div class="w3-bar">
+	let $depth := count($div/ancestor-or-self::t:div[@type = "textpart"])
+	let $lab := if ($div/t:label) then
+		switch ($depth)
+			case 1 return
+				<h3 class="w3-margin-0"><b>{ viewItem:TEI2HTML($div/t:label/node()) }</b></h3>
+			case 2 return
+				<h4 class="w3-margin-0"><b>{ viewItem:TEI2HTML($div/t:label/node()) }</b></h4>
+			default return
+				<h5 class="w3-margin-0"><b>{ viewItem:TEI2HTML($div/t:label/node()) }</b></h5>
+	else (
+	)
+	return <div class="w3-bar">
 		<div class="w3-bar-item">
 			<i>
-				<!-- {viewItem:TEI2HTML($div/t:label)} -->
+				{ $lab }
 				{
 					if ($div/parent::t:div[@type = "edition"]/@resp) then
 						let $r := $div/parent::t:div[@type = "edition"]/@resp
