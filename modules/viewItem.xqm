@@ -1444,17 +1444,18 @@ declare %private function viewItem:witness($witness) {
 			}
 			{
 				if ($witness/@corresp) then
-					let $corresp := ($witness/@corresp)[1]
-					let $witid := viewItem:URI2ID($corresp)
-					let $frag := if (contains($corresp, "#")) then
-						concat(" (item ", substring-after($corresp, "#"), ")")
-					else
-						""
-					return ($witness//text())[1] || $frag
+					let $witid := viewItem:URI2ID($witness/@corresp)
+					return $witness//text()
 				else (
 				)
 			}
 		</a>
+		{
+			if (contains($witness/@corresp, "#")) then
+				substring-after($witness/@corresp, "#")
+			else (
+			)
+		}
 		{
 			if ($witness/@type) then
 				" (" || string($witness/@type) || ")"
@@ -2853,7 +2854,7 @@ declare %private function viewItem:bindingDesc($node) {
 					if ($node/t:binding/@contemporary = "true") then
 						"Original: yes"
 					else if ($node/t:binding/@contemporary = "false") then
-						"Original: no"
+						"Origin: rebound"
 					else
 						concat("Origin: ", string($node/t:binding/@contemporary))
 				}
@@ -3903,7 +3904,7 @@ declare function viewItem:div($node as element(t:div)) {
 				let $text := string($node/ancestor::t:TEI/@xml:id)
 				return if ($node/child::t:div[@type = "textpart"]) then (
 					viewItem:titletemplate($node, $text),
-					for $child in $node/node()[not(self::t:label)]
+					for $child in $node/node()
 					return if ($child/self::t:div) then
 						viewItem:div($child)
 					else
@@ -3933,7 +3934,11 @@ declare function viewItem:div($node as element(t:div)) {
 							else
 								attribute class { "w3-container w3-padding chapterText" }
 						}
-						{ viewItem:TEI2HTML($node/node()[not(self::t:label)]) }
+						{
+							(: if($node/t:ab) then viewItem:TEI2HTML($node/node()[not(self::t:label)]) else :) viewItem:TEI2HTML(
+								$node/node()
+							)
+						}
 					</div>,
 					if ($node/t:ab//t:app) then
 						<div class="w3-third row apparata ">
@@ -3973,21 +3978,10 @@ declare function viewItem:div($node as element(t:div)) {
 };
 
 declare %private function viewItem:titletemplate($div, $text) {
-	let $depth := count($div/ancestor-or-self::t:div[@type = "textpart"])
-	let $lab := if ($div/t:label) then
-		switch ($depth)
-			case 1 return
-				<h3 class="w3-margin-0"><b>{ viewItem:TEI2HTML($div/t:label/node()) }</b></h3>
-			case 2 return
-				<h4 class="w3-margin-0"><b>{ viewItem:TEI2HTML($div/t:label/node()) }</b></h4>
-			default return
-				<h5 class="w3-margin-0"><b>{ viewItem:TEI2HTML($div/t:label/node()) }</b></h5>
-	else (
-	)
-	return <div class="w3-bar">
+	<div class="w3-bar">
 		<div class="w3-bar-item">
 			<i>
-				{ $lab }
+				<!-- {viewItem:TEI2HTML($div/t:label)} -->
 				{
 					if ($div/parent::t:div[@type = "edition"]/@resp) then
 						let $r := $div/parent::t:div[@type = "edition"]/@resp
@@ -4106,7 +4100,9 @@ declare %private function viewItem:titletemplate($div, $text) {
 
 declare %private function viewItem:applisting($app, $p) {
 	<span id="{ string($app/ancestor::t:div[@type = "textpart"][1]/@n) }appPointer{ $p }">
-		<a href="#{ string($app/ancestor::t:div[@type = "textpart"][1]/@n) }appnote{ $p }">{ $p }</a>
+		<a href="#{ string($app/ancestor::t:div[@type = "textpart"][1]/@n) }appnote{ $p }">
+			{ count($app/preceding-sibling::t:app) + 1 }
+		</a>
 		{ ")" }
 		{ viewItem:TEI2HTML($app/t:lem) }:
         {
@@ -4115,10 +4111,9 @@ declare %private function viewItem:applisting($app, $p) {
 		}
 		{ viewItem:TEI2HTML($app/t:note) }
 		{
-			if ($p != 1) then
+			if ($p = (count($app/preceding-sibling::t:app) + 1)) then (
+			) else
 				" | "
-			else (
-			)
 		}
 	</span>
 };
