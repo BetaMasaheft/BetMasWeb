@@ -51,7 +51,7 @@
 		"format:check": "prettier --check .",
 		"format:write": "prettier --write . && prettier --write .",
 		"test": "cypress run",
-		"test:xqsuite": "XQS_URL=${XQS_URL:-http://127.0.0.1:8080/exist/rest/db/apps/BetMasWeb/test/xqs/test-runner.xq} EXISTDB_USER=${EXISTDB_USER:-admin} EXISTDB_PASS=${EXISTDB_PASS:-} node --test test/xqs/xqSuite.js",
+		"test:xqsuite": "XQS_URL=${XQS_URL:-http://127.0.0.1:8080/exist/rest/db/apps/BetMasWeb/test/xqs/test-runner.xq} EXISTDB_USER=${EXISTDB_USER:-admin} EXISTDB_PASS=${EXISTDB_PASS:-} node --test test/xqs/xqSuite-modules.test.js test/xqs/xqSuite.js",
 		"test:regress": "npm run test:xqsuite",
 		"gate:no-writes": "scripts/check-no-serving-writes.sh",
 		"gate:catalog-oracle": "scripts/run-catalog-oracle.sh",
