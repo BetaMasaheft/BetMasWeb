@@ -1233,6 +1233,13 @@ div.chapterText {
 	word-break: keep-all;
 	text-align: justify;
 }
+
+/* Smaller font for translated text inside a Tr container */
+div[id*="Tr"] div.chapterText,
+div[id$="Tr"] div.chapterText {
+	font-size: large; /* or e.g. 1.15rem / 18px */
+}
+
 .word,
 .alpheios-word {
 	word-break: inherit;
