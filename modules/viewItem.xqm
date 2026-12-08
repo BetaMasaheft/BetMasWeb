@@ -4099,9 +4099,7 @@ declare %private function viewItem:titletemplate($div, $text) {
 
 declare %private function viewItem:applisting($app, $p) {
 	<span id="{ string($app/ancestor::t:div[@type = "textpart"][1]/@n) }appPointer{ $p }">
-		<a href="#{ string($app/ancestor::t:div[@type = "textpart"][1]/@n) }appnote{ $p }">
-			{ count($app/preceding-sibling::t:app) + 1 }
-		</a>
+		<a href="#{ string($app/ancestor::t:div[@type = "textpart"][1]/@n) }appnote{ $p }">{ $p }</a>
 		{ ")" }
 		{ viewItem:TEI2HTML($app/t:lem) }:
         {
@@ -4110,9 +4108,10 @@ declare %private function viewItem:applisting($app, $p) {
 		}
 		{ viewItem:TEI2HTML($app/t:note) }
 		{
-			if ($p = (count($app/preceding-sibling::t:app) + 1)) then (
-			) else
+			if ($p != 1) then
 				" | "
+			else (
+			)
 		}
 	</span>
 };
