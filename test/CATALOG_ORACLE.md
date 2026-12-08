@@ -4,7 +4,7 @@
 
 Every PR and push is gated by a small pinned set of expected labels, not by
 this oracle. `test/xqs/ts-catalog-golden-labels.xqm` runs in the existing
-`xqsuite` job (it is listed in `test/xqs/test-runner.xq`) and reads
+`xqsuite` job (one request per `ts-*.xqm`, including this file) and reads
 `test/xqs/catalog-golden-labels.xml` (TEI namespace, like the lists the catalog
 reads; `t:item` with `corresp` and `kind`).
 

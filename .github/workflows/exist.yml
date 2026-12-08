@@ -21,7 +21,7 @@ concurrency:
 # Aggregator job `build` keeps the historical required-check name.
 #
 # Routine label gate: test/xqs/ts-catalog-golden-labels.xqm runs in the
-# `xqsuite` job (it is listed in test-runner.xq). The `oracle` job runs only
+# `xqsuite` job (xqSuite.js requests each ts-*.xqm on its own). The `oracle` job runs only
 # on workflow_dispatch; its skipped result is fine for `build`.
 
 jobs:

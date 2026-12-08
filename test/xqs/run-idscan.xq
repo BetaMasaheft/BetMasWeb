@@ -3,10 +3,10 @@ xquery version "3.1";
 (:~
  : Targeted XQSuite runner for the id-bearing scans in modules/queries.xqm.
  :
- : The full runner (test/xqs/test-runner.xq) executes every suite in one
- : request, which makes a single-function change slow to iterate on. This
- : runner inspects ts-queries-idscan.xqm alone and speaks the same JSON
- : protocol, so test/xqs/xqSuite.js can drive it unchanged:
+ : test-runner.xq runs one module per request. This file still inspects
+ : ts-queries-idscan.xqm alone and speaks the same JSON protocol, so
+ : test/xqs/xqSuite.js can drive it unchanged (a URL that is not
+ : test-runner.xq stays a single request):
  :
  : XQS_URL=http://127.0.0.1:8080/exist/rest/db/apps/BetMasWeb/test/xqs/run-idscan.xq \
  : EXISTDB_USER=admin EXISTDB_PASS= node --test test/xqs/xqSuite.js

@@ -12,6 +12,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const http = require("node:http");
+const { listSuiteModules, moduleUrl, runnerFansOut } = require("./xqSuite-modules");
 
 const defaultUrl = "http://127.0.0.1:8080/exist/rest/db/apps/BetMasWeb/test/xqs/test-runner.xq";
 const url = process.env.XQS_URL || defaultUrl;
@@ -28,11 +29,9 @@ function authHeaders() {
 // Plain node:http instead of fetch(): fetch's underlying undici dispatcher
 // has a fixed 300s default headersTimeout with no per-call override exposed
 // on fetch() itself (undici isn't a project dependency, so importing Agent/
-// setGlobalDispatcher to raise it isn't available either). test-runner.xq
-// runs the full suite as one XQSuite request - a naturally growing runtime
-// as tests get added, not a hang - so a fixed 5-minute ceiling is a test-
-// harness limitation, not a real timeout worth enforcing. node:http has no
-// such default.
+// setGlobalDispatcher to raise it isn't available either). The full runner
+// is one HTTP request per module, each under the server watchdog (the runner
+// declares exist:timeout). node:http has no client-side ceiling.
 function fetchReport(target) {
 	return new Promise((resolve, reject) => {
 		http
@@ -90,21 +89,29 @@ function assertCase(xqstCase) {
 	}
 }
 
-test("XQSuite", async (t) => {
-	const report = await fetchReport(url);
+async function assertReport(report, st) {
 	assert.ok(report.testsuite, `XQSuite runner returned no testsuite: ${JSON.stringify(report).slice(0, 500)}`);
 	const suites = Array.isArray(report.testsuite) ? report.testsuite : [report.testsuite];
-
+	let sawCase = false;
 	for (const suite of suites) {
 		const cases = casesFromSuite(suite);
-		await t.test(suite.package || "xqsuite", async (st) => {
-			if (cases.length === 0) {
-				st.skip("no test cases defined");
-				return;
-			}
-			for (const xqstCase of cases) {
-				await st.test(xqstCase.name, () => assertCase(xqstCase));
-			}
+		for (const xqstCase of cases) {
+			sawCase = true;
+			await st.test(xqstCase.name, () => assertCase(xqstCase));
+		}
+	}
+	if (!sawCase) st.skip("no test cases defined");
+}
+
+test("XQSuite", async (t) => {
+	// run-*.xq URLs stay a single request. test-runner.xq is one module each,
+	// so a timeout names the file instead of dying inside the whole suite.
+	const modules = runnerFansOut(url) ? listSuiteModules(__dirname) : [null];
+	for (const moduleName of modules) {
+		const target = moduleName ? moduleUrl(url, moduleName) : url;
+		const title = moduleName ? moduleName.replace(/^.*\//, "") : "suite";
+		await t.test(title, async (st) => {
+			await assertReport(await fetchReport(target), st);
 		});
 	}
 });
