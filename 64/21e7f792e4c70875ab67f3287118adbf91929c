@@ -1,0 +1,48 @@
+test/CATALOG_ORACLE.md
+  s_616bd5819e5b37::t_5da2eae7b5560c 7
+test/xqs/xqSuite-modules.js
+  s_616bd5819e5b37::t_6fb14446049387 1-38
+test/xqs/test-runner.xq
+  s_616bd5819e5b37::t_280817d5e34c2c 4-14,21,25,29,31-39,41-46,48-50
+  s_e84902f729ea00::t_99e7c25e8fca84 51-54
+test/xqs/run-idscan.xq
+  s_616bd5819e5b37::t_46642edfc2db7b 6-9
+package.json
+  s_616bd5819e5b37::t_b7108dc248b4d5 54
+.github/workflows/exist.yml
+  s_616bd5819e5b37::t_59ad3210c2c801 24
+test/xqs/xqSuite-modules.test.js
+  s_616bd5819e5b37::t_21453f1e9fd25b 1-49
+test/xqs/xqSuite.js
+  s_616bd5819e5b37::t_97d817e0b60c85 114
+  s_616bd5819e5b37::t_e4719ac5a5cff5 92,95,99-100,103
+  s_616bd5819e5b37::t_6a57732cea5fbf 32-34
+  s_616bd5819e5b37::t_ea754bd6cf5887 15
+  s_616bd5819e5b37::t_d62954a2236a7b 98,101-102,104-113
+test/xqs/test-runner-catalog.xq
+  s_616bd5819e5b37::t_991ac91f07d119 7,14-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6421e7f792e4c70875ab67f3287118adbf91929c",
+  "prompts": {},
+  "sessions": {
+    "s_616bd5819e5b37": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "4f74c73f-16fb-4817-9e47-5039a26eef0b",
+        "model": "grok-4.7"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    },
+    "s_e84902f729ea00": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0e4d37f-1d01-49a6-8c9d-a6b05a0cbb25",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
