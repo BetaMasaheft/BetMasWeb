@@ -296,64 +296,64 @@ declare function app:selectors($nodeName, $path, $nodes, $type, $context) {
 					}
 				</option>
 			) else (
-				(: type is values :)
-				for $n in $nodes[. != ""][. != " "]
-				let $thiskey := replace(functx:trim($n), "_", " ")
-				let $title := if (
-					$nodeName = "keyword" or $nodeName = "placetype" or $nodeName = "country" or $nodeName = "settlement"
-				) then
-					exptit:printTitleID($thiskey)
-				else if ($nodeName = "language") then
-					$app:languages//t:item[@xml:id eq $thiskey]/text()
-				else
-					$thiskey
-				let $rangeindexname := switch ($nodeName)
-					case "relType" return
-						"relname"
-					case "language" return
-						"TEIlanguageIdent"
-					case "material" return
-						"materialkey"
-					case "bmaterial" return
-						"materialkey"
-					case "bindingtype" return
-						"bindingtype"
-					case "placetype" return
-						"placetype"
-					case "country" return
-						"countryref"
-					case "settlement" return
-						"settlref"
-					case "occupation" return
-						"occtype"
-					case "faith" return
-						"faithtype"
-					case "objectType" return
-						"form"
-					default return
-						"termkey"
+				(: type is values. Resolve the documents once, then count every option against that sequence. :)
 				let $ctx := app:caller-nodes($context)
-				let $facet := if ($nodeName = "script") then (
-					$app:util-index-lookup(
-						$ctx//@script,
-						lower-case($thiskey),
-						function ($key, $count) { $count[2] },
-						100,
-						"lucene-index"
+				return for $n in $nodes[. != ""][. != " "]
+					let $thiskey := replace(functx:trim($n), "_", " ")
+					let $title := if (
+						$nodeName = "keyword" or $nodeName = "placetype" or $nodeName = "country" or $nodeName = "settlement"
+					) then
+						exptit:printTitleID($thiskey)
+					else if ($nodeName = "language") then
+						$app:languages//t:item[@xml:id eq $thiskey]/text()
+					else
+						$thiskey
+					let $rangeindexname := switch ($nodeName)
+						case "relType" return
+							"relname"
+						case "language" return
+							"TEIlanguageIdent"
+						case "material" return
+							"materialkey"
+						case "bmaterial" return
+							"materialkey"
+						case "bindingtype" return
+							"bindingtype"
+						case "placetype" return
+							"placetype"
+						case "country" return
+							"countryref"
+						case "settlement" return
+							"settlref"
+						case "occupation" return
+							"occtype"
+						case "faith" return
+							"faithtype"
+						case "objectType" return
+							"form"
+						default return
+							"termkey"
+					let $facet := if ($nodeName = "script") then (
+						$app:util-index-lookup(
+							$ctx//@script,
+							lower-case($thiskey),
+							function ($key, $count) { $count[2] },
+							100,
+							"lucene-index"
+						)
+					) else (
+						$ctx/$app:range-lookup($rangeindexname, $thiskey, function ($key, $count) { $count[2] }, 100)
 					)
-				) else (
-					$ctx/$app:range-lookup($rangeindexname, $thiskey, function ($key, $count) { $count[2] }, 100)
-				)
-				order by $n
-				return <option value="{ $thiskey }">
-					{
-						if ($thiskey = "Printedbook") then
-							"Printed Book"
-						else
-							$title
-					}
-					{ (" (" || $facet[1] || ")") }
-				</option>
+					order by $n
+					return <option value="{ $thiskey }">
+						{
+							if ($thiskey = "Printedbook") then
+								"Printed Book"
+							else
+								$title
+						}
+						{ (" (" || $facet[1] || ")") }
+					</option>
 			)
 		}
 	</select>
