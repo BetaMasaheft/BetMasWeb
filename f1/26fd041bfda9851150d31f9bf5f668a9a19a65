@@ -1,0 +1,26 @@
+docker/HealthCheck.java
+  s_910351f9347ce6::t_7699ad01012eec 1-42
+Dockerfile
+  s_910351f9347ce6::t_4b716a4f95e778 22
+  s_910351f9347ce6::t_3839b8fb41ee2e 40-45
+test/connect_spec.bats
+  s_910351f9347ce6::t_f5d0b6b27ae262 17-27
+docker-compose.yml
+  s_910351f9347ce6::t_401c8551626bd9 28-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f126fd041bfda9851150d31f9bf5f668a9a19a65",
+  "prompts": {},
+  "sessions": {
+    "s_910351f9347ce6": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "be07c638-4ed2-4b82-92c3-49e0fc8c6467",
+        "model": "grok-4.7"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
