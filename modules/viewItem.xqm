@@ -3812,6 +3812,8 @@ declare %private function viewItem:lem($node as element(t:lem)) {
 
 declare %private function viewItem:rdg($node as element(t:rdg)) {
 	let $resp := $node/@resp
+	let $has-rdg-text := normalize-space(string-join($node//text())) != ""
+	let $has-lem-text := normalize-space(string-join($node/../t:lem//text())) != ""
 	return (
 		<b>
 			{
@@ -3822,12 +3824,16 @@ declare %private function viewItem:rdg($node as element(t:rdg)) {
 			}
 			{ viewItem:wit($node) }
 		</b>,
-		" ",
 		if ($node/@xml:lang) then (
 			" Cfr. " || string($node/@xml:lang)
 		) else (
 		),
-		viewItem:TEI2HTML($node/node())
+		if ($has-rdg-text) then (
+			" ", viewItem:TEI2HTML($node/node())
+		) else if ($has-lem-text) then
+			" om."
+		else (
+		)
 	)
 };
 
@@ -4107,19 +4113,22 @@ declare %private function viewItem:titletemplate($div, $text) {
 declare %private function viewItem:applisting($app, $p) {
 	<span id="{ string($app/ancestor::t:div[@type = "textpart"][1]/@n) }appPointer{ $p }">
 		<a href="#{ string($app/ancestor::t:div[@type = "textpart"][1]/@n) }appnote{ $p }">{ $p }</a>
-		{ ")" }
-		{ viewItem:TEI2HTML($app/t:lem) }:
-        {
-			for $r in $app/*:rdg
-			return try { viewItem:rdg($r) } catch * { $err:description }
-		}
-		{ viewItem:TEI2HTML($app/t:note) }
+		{ ") " }
+		{ viewItem:TEI2HTML($app/t:lem) }
+		{ "] : " }
 		{
-			if ($p != 1) then
-				" | "
-			else (
+			let $rdgs := $app/*:rdg
+			for $r at $pos in $rdgs
+			return (
+				try { viewItem:rdg($r) } catch * { $err:description },
+				if ($pos < count($rdgs)) then
+					" "
+				else (
+				)
 			)
 		}
+		{ viewItem:TEI2HTML($app/t:note) }
+		{ " | " }
 	</span>
 };
 
