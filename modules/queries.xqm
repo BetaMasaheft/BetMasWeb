@@ -1096,6 +1096,27 @@ declare function q:sparql($q) {
 	return map {"tei": $results, "qs": $allquery}
 };
 
+(:~
+ : Doubles single quotes so $value can sit inside a single-quoted string literal.
+ :
+ : @param $value text placed between single quotes
+ : @return $value with each apostrophe doubled, or the empty sequence when $value is empty
+ :)
+declare function q:escape-single-quoted($value as xs:string?) as xs:string? {
+	if (empty($value)) then (
+	) else
+		replace($value, "'", "''")
+};
+
+(:~
+ : Predicate fragment for one list or search value.
+ :
+ : @param $parameter values to match
+ : @param $context path step placed in the predicate
+ : @param $mode unused
+ : @param $function list, id, range, or search
+ : @return a bracketed predicate
+ :)
 declare function q:ListQueryParam-rest($parameter, $context, $mode, $function) {
 	let $keys := if ($parameter = "keyword") then (
 		for $k in $parameter
@@ -1117,41 +1138,26 @@ declare function q:ListQueryParam-rest($parameter, $context, $mode, $function) {
 	return if ($function = "list") then
 		let $all :=
 			for $k in $keys
-			return "descendant::" || $context || " eq '" || $k || "'"
+			return "descendant::" || $context || " eq '" || q:escape-single-quoted($k) || "'"
 		return "[" || string-join($all, " and ") || "]"
 
 	else if ($function = "id") then
 		let $all :=
 			for $k in $keys
-			return "contains(descendant::" || $context || " , '" || $k || "')"
+			return "contains(descendant::" || $context || " , '" || q:escape-single-quoted($k) || "')"
 		return "[" || string-join($all, " or ") || "]"
 
 	else if ($function = "range") then
 		let $all :=
 			for $k in $keys
-			return "descendant::" || $context || "[. = '" || $k || "']"
+			return "descendant::" || $context || "[. = '" || q:escape-single-quoted($k) || "']"
 		return "[" || string-join($all, " or ") || "]"
 	else
 		(: search :)
 		let $limit :=
 			for $k in $parameter
-			return "descendant::" || $context || "[ft:query(.,'" || $k || "')] "
+			return "descendant::" || $context || "[ft:query(.,'" || q:escape-single-quoted($k) || "')] "
 		return "[" || string-join($limit, " or ") || "]"
-};
-
-(:~
- : produces a piece of xpath for the query if the input is a range
- :)
-declare function q:paramrange($par, $path as xs:string) {
-	(: let $t := util:log('info', $par)
-let $t2 := util:log('info', $path) :)
-	let $from := substring-before($par, ",")
-	let $to := substring-after($par, ",")
-	return if ($par = "0,2000") then (
-	) else if ($par = "") then (
-	) else (
-		"[descendant::t:" || $path || "[. ge " || $from || " ][ .  le " || $to || "]]"
-	)
 };
 
 declare %private function q:parrequest($par) {
@@ -1465,6 +1471,19 @@ declare function q:max-written-lines() as xs:integer {
  : @param $guards extra bracketed predicates to apply before the range check, e.g. ("[matches(.,'^\d+$')]")
  : @see https://github.com/BetaMasaheft/BetMasWeb/issues/95 tracks the lexicographic-comparison tradeoff
  :)
+(:~
+ : Canonical spelling of a decimal bound.
+ :
+ : @param $bound one end of a numeric range
+ : @return the canonical xs:decimal form, or the empty sequence when $bound is not a decimal
+ :)
+declare function q:canonical-decimal($bound as xs:string?) as xs:string? {
+	if ($bound castable as xs:decimal) then
+		string(xs:decimal($bound))
+	else (
+	)
+};
+
 declare function q:range-predicate(
 	$pathPrefix as xs:string,
 	$target as xs:string,
@@ -1472,18 +1491,33 @@ declare function q:range-predicate(
 	$min as xs:string,
 	$max as xs:string
 ) as xs:string {
-	"[" ||
-		$pathPrefix ||
-		string-join($guards, "") ||
+	let $minNum := q:canonical-decimal($min)
+	let $maxNum := q:canonical-decimal($max)
+	return if (empty($minNum) or empty($maxNum)) then
+		""
+	else
 		"[" ||
-		$target ||
-		" ge " ||
-		$min ||
-		"][" ||
-		$target ||
-		" le " ||
-		$max ||
-		"]]"
+			$pathPrefix ||
+			string-join($guards, "") ||
+			"[" ||
+			$target ||
+			" ge " ||
+			$minNum ||
+			"][" ||
+			$target ||
+			" le " ||
+			$maxNum ||
+			"]]"
+};
+
+(:~
+ : True when $value is two unsigned integers separated by one comma.
+ :
+ : @param $value the candidate range
+ : @return true for the form digits, comma, digits
+ :)
+declare function q:is-valid-range($value as xs:string?) as xs:boolean {
+	exists($value) and matches($value, "^\d+,\d+$")
 };
 
 (:~
@@ -1602,7 +1636,7 @@ declare %private function q:par-folia($Pfolia) {
 	let $min := substring-before($Pfolia, ",")
 	let $max := substring-after($Pfolia, ",")
 	return if ($Pfolia = "1," || q:max-folia()) then (
-	) else if (empty($Pfolia)) then (
+	) else if (empty($Pfolia) or not(q:is-valid-range($Pfolia))) then (
 	) else
 		q:range-predicate("descendant::t:extent/t:measure[@unit='leaf'][not(@type)]", ".", (), $min, $max)
 };
@@ -1612,7 +1646,7 @@ declare %private function q:par-wL($PwL) {
 };
 
 declare %private function q:par-qn($Pqn) {
-	if ($Pqn = "1,100") then (
+	if ($Pqn = "1,100" or not(q:is-valid-range($Pqn))) then (
 	) else
 		let $min := substring-before($Pqn, ",")
 		let $max := substring-after($Pqn, ",")
@@ -1626,15 +1660,15 @@ declare %private function q:par-qn($Pqn) {
 };
 
 declare %private function q:par-qcn($Pqcn) {
-	if ($Pqcn = "1,40") then (
+	if ($Pqcn = "1,40" or not(q:is-valid-range($Pqcn))) then (
 	) else
-		let $min := substring-before($Pqcn, ",")
-		let $max := substring-after($Pqcn, ",")
-		return "[descendant::t:dim[ancestor::t:collation][@unit eq 'leaf'][not(.='')][. ge " ||
-			$min ||
-			" ][.  le " ||
-			$max ||
-			"]]"
+		q:range-predicate(
+			"descendant::t:dim[ancestor::t:collation][@unit eq 'leaf'][not(.='')]",
+			".",
+			(),
+			substring-before($Pqcn, ","),
+			substring-after($Pqcn, ",")
+		)
 };
 
 declare %private function q:images($r) {

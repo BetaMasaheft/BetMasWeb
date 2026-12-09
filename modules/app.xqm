@@ -52,27 +52,34 @@ declare variable $app:name := request:get-parameter("name", ());
 declare variable $app:params := request:get-parameter-names();
 
 (:~
- : Resolves a facet function's own "context" parameter, calling
- : collection() directly for the common (unoverridden default) case
- : instead of util:eval - the parameter stays honored for any caller
- : that overrides it.
+ : Manuscript documents for the manuscript facet filters.
  :
- : Must call collection() fresh per invocation, not read a module-level
- : variable bound to it once: a persisted global reference to a large
- : collection() result held eXist document locks across requests via
- : compiled-query caching, hanging every as.html request. No range
- : index exists for the attributes these facets query
+ : Called on each use. A module-level binding of this collection kept
+ : document locks across requests and hung as.html. No range index
+ : exists for the attributes these facets query
  : (https://github.com/BetaMasaheft/expanded/issues/19), so each call
- : still walks every document either way.
+ : still walks every document.
  :
- : @param $context the function's own context parameter (templates-resolved)
- : @return the evaluated context node sequence
+ : @return the manuscript TEI documents
  :)
-declare %private function app:eval-mss-context($context as xs:string*) as node()* {
-	if ($context = "collection($config:data-rootMS)") then
-		collection($config:data-rootMS)
+declare %private function app:manuscripts() as document-node()* {
+	collection($config:data-rootMS)
+};
+
+(:~
+ : Documents a template caller asked to read.
+ :
+ : A node sequence is used as given. A string, including the template
+ : default, is ignored and the manuscript collection is read instead.
+ :
+ : @param $context nodes supplied by a caller, or a string from the template
+ : @return those nodes, or the manuscript documents
+ :)
+declare %private function app:caller-nodes($context as item()*) as node()* {
+	if ($context instance of node()+) then
+		$context
 	else
-		util:eval($context)
+		app:manuscripts()
 };
 
 declare variable $app:rest := "/rest/";
@@ -289,64 +296,64 @@ declare function app:selectors($nodeName, $path, $nodes, $type, $context) {
 					}
 				</option>
 			) else (
-				(: type is values :)
-				for $n in $nodes[. != ""][. != " "]
-				let $thiskey := replace(functx:trim($n), "_", " ")
-				let $title := if (
-					$nodeName = "keyword" or $nodeName = "placetype" or $nodeName = "country" or $nodeName = "settlement"
-				) then
-					exptit:printTitleID($thiskey)
-				else if ($nodeName = "language") then
-					$app:languages//t:item[@xml:id eq $thiskey]/text()
-				else
-					$thiskey
-				let $rangeindexname := switch ($nodeName)
-					case "relType" return
-						"relname"
-					case "language" return
-						"TEIlanguageIdent"
-					case "material" return
-						"materialkey"
-					case "bmaterial" return
-						"materialkey"
-					case "bindingtype" return
-						"bindingtype"
-					case "placetype" return
-						"placetype"
-					case "country" return
-						"countryref"
-					case "settlement" return
-						"settlref"
-					case "occupation" return
-						"occtype"
-					case "faith" return
-						"faithtype"
-					case "objectType" return
-						"form"
-					default return
-						"termkey"
-				let $ctx := app:eval-mss-context($context)
-				let $facet := if ($nodeName = "script") then (
-					$app:util-index-lookup(
-						$ctx//@script,
-						lower-case($thiskey),
-						function ($key, $count) { $count[2] },
-						100,
-						"lucene-index"
+				(: type is values. Resolve the documents once, then count every option against that sequence. :)
+				let $ctx := app:caller-nodes($context)
+				return for $n in $nodes[. != ""][. != " "]
+					let $thiskey := replace(functx:trim($n), "_", " ")
+					let $title := if (
+						$nodeName = "keyword" or $nodeName = "placetype" or $nodeName = "country" or $nodeName = "settlement"
+					) then
+						exptit:printTitleID($thiskey)
+					else if ($nodeName = "language") then
+						$app:languages//t:item[@xml:id eq $thiskey]/text()
+					else
+						$thiskey
+					let $rangeindexname := switch ($nodeName)
+						case "relType" return
+							"relname"
+						case "language" return
+							"TEIlanguageIdent"
+						case "material" return
+							"materialkey"
+						case "bmaterial" return
+							"materialkey"
+						case "bindingtype" return
+							"bindingtype"
+						case "placetype" return
+							"placetype"
+						case "country" return
+							"countryref"
+						case "settlement" return
+							"settlref"
+						case "occupation" return
+							"occtype"
+						case "faith" return
+							"faithtype"
+						case "objectType" return
+							"form"
+						default return
+							"termkey"
+					let $facet := if ($nodeName = "script") then (
+						$app:util-index-lookup(
+							$ctx//@script,
+							lower-case($thiskey),
+							function ($key, $count) { $count[2] },
+							100,
+							"lucene-index"
+						)
+					) else (
+						$ctx/$app:range-lookup($rangeindexname, $thiskey, function ($key, $count) { $count[2] }, 100)
 					)
-				) else (
-					$ctx/$app:range-lookup($rangeindexname, $thiskey, function ($key, $count) { $count[2] }, 100)
-				)
-				order by $n
-				return <option value="{ $thiskey }">
-					{
-						if ($thiskey = "Printedbook") then
-							"Printed Book"
-						else
-							$title
-					}
-					{ (" (" || $facet[1] || ")") }
-				</option>
+					order by $n
+					return <option value="{ $thiskey }">
+						{
+							if ($thiskey = "Printedbook") then
+								"Printed Book"
+							else
+								$title
+						}
+						{ (" (" || $facet[1] || ")") }
+					</option>
 			)
 		}
 	</select>
@@ -416,8 +423,13 @@ declare function app:searchFilter($node as node()*, $model as map(*)) {
 };
 
 (:~
- : query parameters and corresponding filtering of the xpath context for ft:query
- : returns xpath as string to be later evaluated
+ : Predicate fragment for one advanced-search parameter.
+ :
+ : @param $parameter request parameter name
+ : @param $context path step placed in the predicate
+ : @param $mode unused
+ : @param $function list, or another branch for author, tabot, and the default comparison
+ : @return a bracketed predicate, or the empty sequence when the parameter is absent
  :)
 declare function app:ListQueryParam($parameter, $context, $mode, $function) {
 	if (exists($app:params)) then (
@@ -430,7 +442,7 @@ declare function app:ListQueryParam($parameter, $context, $mode, $function) {
 			if ($parameter = "xmlid") then (
 				if ($allparamvalues = "") then (
 				) else if ($allparamvalues != "all") then
-					"[contains(@xml:id, '" || $allparamvalues || "')]"
+					"[contains(@xml:id, '" || q:escape-single-quoted($allparamvalues) || "')]"
 				else (
 				)
 			) else
@@ -451,7 +463,15 @@ declare function app:ListQueryParam($parameter, $context, $mode, $function) {
 					return replace($k, "#", " ")
 				)
 				return if ($function = "list") then
-					"[ft:query(" || $context || ", '" || string-join($keys, " ") || "')]"
+					"[ft:query(" ||
+						$context ||
+						", '" ||
+						string-join(
+							for $key in $keys
+							return q:escape-single-quoted($key),
+							" "
+						) ||
+						"')]"
 				else
 					let $limit :=
 						for $k in $allparamvalues
@@ -459,15 +479,15 @@ declare function app:ListQueryParam($parameter, $context, $mode, $function) {
 							"descendant::" ||
 								$context ||
 								"='" ||
-								$k ||
+								q:escape-single-quoted($k) ||
 								"' or  descendant::t:relation[@name eq 'dcterms:creator']/@passive eq '" ||
-								$k ||
+								q:escape-single-quoted($k) ||
 								"'"
 						else if ($parameter = "tabot") then
 							"descendant::t:ab[@type eq 'tabot'][descendant::t:persName[contains(@ref, '" ||
-								$k ||
+								q:escape-single-quoted($k) ||
 								"')] or descendant::t:ref[contains(@corresp, '" ||
-								$k ||
+								q:escape-single-quoted($k) ||
 								"')]]"
 						else if ($parameter = "target-ins") then
 							(:
@@ -481,12 +501,12 @@ declare function app:ListQueryParam($parameter, $context, $mode, $function) {
 							 : contains) keeps the match anchored to the id's own path
 							 : segment, not any arbitrary substring of the URI.
 							 :)
-							"descendant::t:repository[ends-with(@ref, '/" || $k || "')]"
+							"descendant::t:repository[ends-with(@ref, '/" || q:escape-single-quoted($k) || "')]"
 						else
 							let $c := if (starts-with($context, "@")) then (
 							) else
 								"descendant::"
-							return $c || $context || "='" || replace($k, " ", "_") || "' "
+							return $c || $context || "='" || q:escape-single-quoted(replace($k, " ", "_")) || "' "
 
 					return "[" || string-join($limit, " or ") || "]"
 		)
@@ -667,17 +687,18 @@ declare function app:elements($node as node(), $model as map(*)) {
  : either way. target-ms alone (no target-ins) still needs its
  : currently-selected manuscript(s) present so they render `selected`.
  :
+ : @param $context a node sequence of TEI documents to list; a string from the template is ignored and the manuscript collection is used
  : @param $target-ins the request's target-ins parameter, auto-resolved by name
  : @param $target-ms the request's target-ms parameter, auto-resolved by name
  :)
 declare %templates:default("context", "collection($config:data-rootMS)") function app:target-mss(
 	$node as node(),
 	$model as map(*),
-	$context as xs:string*,
+	$context as item()*,
 	$target-ins as xs:string*,
 	$target-ms as xs:string*
 ) {
-	let $cont := app:eval-mss-context($context)
+	let $cont := app:caller-nodes($context)
 	let $scoped := if (app:list-param-active($target-ins)) then
 		(:
 		 : t:repository/@ref is BMurl-prefixed; target-ins submits the
@@ -702,7 +723,7 @@ declare %templates:default("context", "collection($config:data-rootW, $config:da
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $cont := util:eval($context)
+	let $cont := collection($config:data-rootW, $config:data-rootN)
 	let $control := app:formcontrol("target-work", $cont//t:TEI, "false", "name", $context)
 
 	return templates:form-control($control, $model)
@@ -716,7 +737,7 @@ declare %templates:default("context", "collection($config:data-rootIn)") functio
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $cont := util:eval($context)
+	let $cont := collection($config:data-rootIn)
 	let $control := app:formcontrol("target-ins", $cont//t:TEI, "false", "name", $context)
 
 	return templates:form-control($control, $model)
@@ -768,112 +789,155 @@ declare function app:includeInstitutionsForm(
 };
 
 (:~
- : called by form*.html files used by advances search form as.html and filters.js MANUSCRIPTS FILTERS for CONTEXT
+ : Script options for the manuscript search form. Counts use the same manuscript documents as the option list.
+ :
+ : @param $node the calling template element
+ : @param $model the template model
+ : @param $context retained for the template signature
+ : @return the script select
  :)
 declare %templates:default("context", "collection($config:data-rootMS)") function app:scripts(
 	$node as node(),
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $cont := app:eval-mss-context($context)
+	let $cont := app:manuscripts()
 	let $scripts := $app:util-index-lookup($cont//@script, (), function ($key, $count) { $key }, 100, "lucene-index")
-	let $control := app:formcontrol("script", $scripts, "false", "values", $context)
+	let $control := app:formcontrol("script", $scripts, "false", "values", $cont)
 	return templates:form-control($control, $model)
 };
 
 (:~
- : called by form*.html files used by advances search form as.html and filters.js
+ : Support options for the manuscript search form. Counts use the same manuscript documents as the option list.
+ :
+ : @param $node the calling template element
+ : @param $model the template model
+ : @param $context retained for the template signature
+ : @return the support select
  :)
 declare %templates:default("context", "collection($config:data-rootMS)") function app:support(
 	$node as node(),
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $cont := app:eval-mss-context($context)
+	let $cont := app:manuscripts()
 	let $forms := config:distinct-values($cont//@form)
-	let $control := app:formcontrol("support", $forms, "false", "values", $context)
+	let $control := app:formcontrol("support", $forms, "false", "values", $cont)
 	return templates:form-control($control, $model)
 };
 
 (:~
- : called by form*.html files used by advances search form as.html and filters.js
+ : Material options for the manuscript search form. Counts use the same manuscript documents as the option list.
+ :
+ : @param $node the calling template element
+ : @param $model the template model
+ : @param $context retained for the template signature
+ : @return the material select
  :)
 declare %templates:default("context", "collection($config:data-rootMS)") function app:material(
 	$node as node(),
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $cont := app:eval-mss-context($context)
+	let $cont := app:manuscripts()
 	let $materials := config:distinct-values($cont//t:support/t:material/@key)
-	let $control := app:formcontrol("material", $materials, "false", "values", $context)
+	let $control := app:formcontrol("material", $materials, "false", "values", $cont)
 	return templates:form-control($control, $model)
 };
 
 (:~
- : called by form*.html files used by advances search form as.html and filters.js
+ : Binding-material options for the manuscript search form. Counts use the same manuscript documents as the option list.
+ :
+ : @param $node the calling template element
+ : @param $model the template model
+ : @param $context retained for the template signature
+ : @return the binding-material select
  :)
 declare %templates:default("context", "collection($config:data-rootMS)") function app:bmaterial(
 	$node as node(),
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $cont := app:eval-mss-context($context)
+	let $cont := app:manuscripts()
 	let $bmaterials := config:distinct-values($cont//t:decoNote[@type eq "bindingMaterial"]/t:material/@key)
 
-	let $control := app:formcontrol("bmaterial", $bmaterials, "false", "values", $context)
+	let $control := app:formcontrol("bmaterial", $bmaterials, "false", "values", $cont)
 	return templates:form-control($control, $model)
 };
 
+(:~
+ : Binding-type options for the manuscript search form. Counts use the same manuscript documents as the option list.
+ :
+ : @param $node the calling template element
+ : @param $model the template model
+ : @param $context retained for the template signature
+ : @return the binding-type select
+ :)
 declare %templates:default("context", "collection($config:data-rootMS)") function app:bindingtype(
 	$node as node(),
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $cont := app:eval-mss-context($context)
+	let $cont := app:manuscripts()
 	let $bindings := config:distinct-values($cont//t:binding/@contemporary)
-	let $control := app:formcontrol("bindingtype", $bindings, "false", "values", $context)
+	let $control := app:formcontrol("bindingtype", $bindings, "false", "values", $cont)
 	return templates:form-control($control, $model)
 };
 
 (:~
- : called by form*.html files used by advances search form as.html and filters.js PLACES FILTERS for CONTEXT
+ : Place-type options. Counts use the place and institution documents the option list was read from.
+ :
+ : @param $node the calling template element
+ : @param $model the template model
+ : @param $context retained for the template signature
+ : @return the place-type select
  :)
 declare %templates:default("context", "collection($config:data-rootPl,$config:data-rootIn)") function app:placeType(
 	$node as node(),
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $cont := util:eval($context)
+	let $cont := collection($config:data-rootPl, $config:data-rootIn)
 	let $placeTypes := config:distinct-values($cont//t:place/@type/tokenize(., "\s+"))
-	let $control := app:formcontrol("placeType", $placeTypes, "false", "values", $context)
+	let $control := app:formcontrol("placeType", $placeTypes, "false", "values", $cont)
 	return templates:form-control($control, $model)
 };
 
 (:~
- : called by form*.html files used by advances search form as.html and filters.js
+ : Person-type options. Counts use the person documents the option list was read from.
+ :
+ : @param $node the calling template element
+ : @param $model the template model
+ : @param $context retained for the template signature
+ : @return the person-type select
  :)
 declare %templates:default("context", "collection($config:data-rootPr)") function app:personType(
 	$node as node(),
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $cont := util:eval($context)
+	let $cont := collection($config:data-rootPr)
 	let $persTypes := config:distinct-values($cont//t:person//t:occupation/@type/tokenize(., "\s+"))
-	let $control := app:formcontrol("persType", $persTypes, "false", "values", $context)
+	let $control := app:formcontrol("persType", $persTypes, "false", "values", $cont)
 	return templates:form-control($control, $model)
 };
 
 (:~
- : called by form*.html files used by advances search form as.html and filters.js
+ : Relation-type options. Counts use the expanded documents the option list was read from.
+ :
+ : @param $node the calling template element
+ : @param $model the template model
+ : @param $context retained for the template signature
+ : @return the relation-type select
  :)
 declare %templates:default("context", "$exptit:col") function app:relationType(
 	$node as node(),
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $cont := util:eval($context)
+	let $cont := $exptit:col
 	let $relTypes := config:distinct-values($cont//t:relation/@name/tokenize(., "\s+"))
-	let $control := app:formcontrol("relType", $relTypes, "false", "values", $context)
+	let $control := app:formcontrol("relType", $relTypes, "false", "values", $cont)
 	return templates:form-control($control, $model)
 };
 
@@ -1736,28 +1800,38 @@ declare function app:keywords($node as node(), $model as map(*), $context as xs:
 };
 
 (:~
- : called by form*.html files used by advances search form as.html and filters.js
+ : Language options for the manuscript search form. Counts use the same manuscript documents as the option list.
+ :
+ : @param $node the calling template element
+ : @param $model the template model
+ : @param $context retained for the template signature
+ : @return the language select
  :)
 declare %templates:default("context", "collection($config:data-rootMS)") function app:languages(
 	$node as node(),
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $cont := app:eval-mss-context($context)
+	let $cont := app:manuscripts()
 	let $keywords := config:distinct-values($cont//t:language/@ident)
-	let $control := app:formcontrol("language", $keywords, "false", "values", $context)
+	let $control := app:formcontrol("language", $keywords, "false", "values", $cont)
 	return templates:form-control($control, $model)
 };
 
 (:~
- : called by form*.html files used by advances search form as.html and filters.js
+ : Scribe options for the manuscript search form, read from the manuscript collection.
+ :
+ : @param $node the calling template element
+ : @param $model the template model
+ : @param $context retained for the template signature
+ : @return the scribe select
  :)
 declare %templates:default("context", "collection($config:data-rootMS)") function app:scribes(
 	$node as node(),
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $cont := app:eval-mss-context($context)
+	let $cont := app:manuscripts()
 	let $elements := $cont//t:persName[@role eq "scribe"][not(@ref eq "PRS00000")][not(@ref eq "PRS0000")]
 	let $keywords := config:distinct-values($elements/@ref)
 	let $control := app:formcontrol("scribe", $keywords, "false", "rels", $context)
@@ -1765,14 +1839,19 @@ declare %templates:default("context", "collection($config:data-rootMS)") functio
 };
 
 (:~
- : called by form*.html files used by advances search form as.html and filters.js
+ : Donor options for the manuscript search form, read from the manuscript collection.
+ :
+ : @param $node the calling template element
+ : @param $model the template model
+ : @param $context retained for the template signature
+ : @return the donor select
  :)
 declare %templates:default("context", "collection($config:data-rootMS)") function app:donors(
 	$node as node(),
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $cont := app:eval-mss-context($context)
+	let $cont := app:manuscripts()
 	let $elements := $cont//t:persName[@role eq "donor"][not(@ref eq "PRS00000")][not(@ref eq "PRS0000")]
 	let $keywords := config:distinct-values($elements/@ref)
 	let $control := app:formcontrol("donor", $keywords, "false", "rels", $context)
@@ -1780,14 +1859,19 @@ declare %templates:default("context", "collection($config:data-rootMS)") functio
 };
 
 (:~
- : called by form*.html files used by advances search form as.html and filters.js
+ : Patron options for the manuscript search form, read from the manuscript collection.
+ :
+ : @param $node the calling template element
+ : @param $model the template model
+ : @param $context retained for the template signature
+ : @return the patron select
  :)
 declare %templates:default("context", "collection($config:data-rootMS)") function app:patrons(
 	$node as node(),
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $cont := app:eval-mss-context($context)
+	let $cont := app:manuscripts()
 	let $elements := $cont//t:persName[@role eq "patron"][not(@ref eq "PRS00000")][not(@ref eq "PRS0000")]
 	let $keywords := config:distinct-values($elements/@ref)
 	let $control := app:formcontrol("patron", $keywords, "false", "rels", $context)
@@ -1795,14 +1879,19 @@ declare %templates:default("context", "collection($config:data-rootMS)") functio
 };
 
 (:~
- : called by form*.html files used by advances search form as.html and filters.js
+ : Owner options for the manuscript search form, read from the manuscript collection.
+ :
+ : @param $node the calling template element
+ : @param $model the template model
+ : @param $context retained for the template signature
+ : @return the owner select
  :)
 declare %templates:default("context", "collection($config:data-rootMS)") function app:owners(
 	$node as node(),
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $cont := app:eval-mss-context($context)
+	let $cont := app:manuscripts()
 	let $elements := $cont//t:persName[@role eq "owner"][not(@ref eq "PRS00000")][not(@ref eq "PRS0000")]
 	let $keywords := config:distinct-values($elements/@ref)
 	let $control := app:formcontrol("owner", $keywords, "false", "rels", $context)
@@ -1810,14 +1899,19 @@ declare %templates:default("context", "collection($config:data-rootMS)") functio
 };
 
 (:~
- : called by form*.html files used by advances search form as.html and filters.js
+ : Binder options for the manuscript search form, read from the manuscript collection.
+ :
+ : @param $node the calling template element
+ : @param $model the template model
+ : @param $context retained for the template signature
+ : @return the binder select
  :)
 declare %templates:default("context", "collection($config:data-rootMS)") function app:binders(
 	$node as node(),
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $cont := app:eval-mss-context($context)
+	let $cont := app:manuscripts()
 	let $elements := $cont//t:persName[@role eq "binder"][not(@ref eq "PRS00000")][not(@ref eq "PRS0000")]
 	let $keywords := config:distinct-values($elements/@ref)
 	let $control := app:formcontrol("binder", $keywords, "false", "rels", $context)
@@ -1825,14 +1919,19 @@ declare %templates:default("context", "collection($config:data-rootMS)") functio
 };
 
 (:~
- : called by form*.html files used by advances search form as.html and filters.js
+ : Parchment-maker options for the manuscript search form, read from the manuscript collection.
+ :
+ : @param $node the calling template element
+ : @param $model the template model
+ : @param $context retained for the template signature
+ : @return the parchment-maker select
  :)
 declare %templates:default("context", "collection($config:data-rootMS)") function app:parmakers(
 	$node as node(),
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $cont := app:eval-mss-context($context)
+	let $cont := app:manuscripts()
 	let $elements := $cont//t:persName[@role eq "parchmentMaker"][not(@ref eq "PRS00000")][not(@ref eq "PRS0000")]
 	let $keywords := config:distinct-values($elements/@ref)
 	let $control := app:formcontrol("parchmentMaker", $keywords, "false", "rels", $context)
@@ -1840,14 +1939,19 @@ declare %templates:default("context", "collection($config:data-rootMS)") functio
 };
 
 (:~
- : called by form*.html files used by advances search form as.html and filters.js
+ : Content options for the manuscript search form, read from the manuscript collection.
+ :
+ : @param $node the calling template element
+ : @param $model the template model
+ : @param $context retained for the template signature
+ : @return the content select
  :)
 declare %templates:default("context", "collection($config:data-rootMS)") function app:contents(
 	$node as node(),
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $cont := app:eval-mss-context($context)
+	let $cont := app:manuscripts()
 	let $elements := $cont//t:msItem[not(contains(@xml:id, "."))]
 	let $titles := $elements/t:title/@ref
 	let $keywords := config:distinct-values($titles)
@@ -1856,14 +1960,19 @@ declare %templates:default("context", "collection($config:data-rootMS)") functio
 };
 
 (:~
- : called by form*.html files used by advances search form as.html and filters.js
+ : Witness options for the manuscript search form, read from the manuscript collection.
+ :
+ : @param $node the calling template element
+ : @param $model the template model
+ : @param $context retained for the template signature
+ : @return the witness select
  :)
 declare %templates:default("context", "collection($config:data-rootMS)") function app:mss(
 	$node as node(),
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $cont := app:eval-mss-context($context)
+	let $cont := app:manuscripts()
 	let $keywords :=
 		for $r in $cont//t:witness/@corresp
 		return string($r) || " "
@@ -1871,14 +1980,19 @@ declare %templates:default("context", "collection($config:data-rootMS)") functio
 };
 
 (:~
- : called by form*.html files used by advances search form as.html and filters.js
+ : Author options for the manuscript search form, read from the manuscript collection.
+ :
+ : @param $node the calling template element
+ : @param $model the template model
+ : @param $context retained for the template signature
+ : @return the author select
  :)
 declare %templates:default("context", "collection($config:data-rootMS)") function app:WorkAuthors(
 	$node as node(),
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $works := app:eval-mss-context($context)
+	let $works := app:manuscripts()
 	let $attributions :=
 		for $rel in
 			($works//t:relation[@name eq "saws:isAttributedToAuthor"], $works//t:relation[@name eq "dcterms:creator"])
@@ -1893,19 +2007,35 @@ declare %templates:default("context", "collection($config:data-rootMS)") functio
 };
 
 (:~
- : called by form*.html files used by advances search form as.html and filters.js
+ : Tabot options for the search form, read from the institution collection.
+ :
+ : @param $node the calling template element
+ : @param $model the template model
+ : @param $context retained for the template signature
+ : @return the tabot select
  :)
 declare %templates:default("context", "collection($config:data-rootIn)") function app:tabots(
 	$node as node(),
 	$model as map(*),
 	$context as xs:string*
 ) {
-	let $cont := util:eval($context)
-	let $tabots := $cont//t:ab[@type eq "tabot"]
+	app:tabots-from($node, $model, collection($config:data-rootIn))
+};
+
+(:~
+ : Tabot select built from institution documents.
+ :
+ : @param $node the calling template element
+ : @param $model the template model; the selected option is the request parameter "tabot"
+ : @param $institutions institution documents whose tabot names fill the select
+ : @return the tabot form control
+ :)
+declare function app:tabots-from($node as node(), $model as map(*), $institutions as node()*) as item()* {
+	let $tabots := $institutions//t:ab[@type eq "tabot"]
 	let $personTabot := config:distinct-values($tabots//t:persName/@ref)
 	let $thingsTabot := config:distinct-values($tabots//t:ref/@corresp)
 	let $alltabots := ($personTabot, $thingsTabot)
-	let $control := app:formcontrol("tabot", $alltabots, "false", "rels", $context)
+	let $control := app:formcontrol("tabot", $alltabots, "false", "rels", ())
 	return templates:form-control($control, $model)
 };
 
@@ -1944,15 +2074,15 @@ declare %private function app:bare-id($ref as xs:string) as xs:string {
  : restoring $("#persRole").val() after a page reload, with no need to
  : take $role as its own parameter at all.
  :
- : @param $context a collection expression, resolved via app:eval-mss-context
+ : @param $context a node sequence to read roles from; a string from the template is ignored and the manuscript collection is used
  : @return a single-select control, name="role" id="persRole"
  :)
 declare %templates:default("context", "collection($config:data-rootMS)") function app:persRole(
 	$node as node(),
 	$model as map(*),
-	$context as xs:string*
+	$context as item()*
 ) as element() {
-	let $cont := app:eval-mss-context($context)
+	let $cont := app:caller-nodes($context)
 	let $roles := config:distinct-values($cont//t:persName/@role[. != ""])
 	let $select := <select class="w3-select w3-border" id="persRole" name="role">
 		<option value="">choose</option>
@@ -1975,6 +2105,7 @@ declare %templates:default("context", "collection($config:data-rootMS)") functio
  : specific-record breakdown - genuine lazy loading via a real URL,
  : not a client-side fetch.
  :
+ : @param $context a node sequence to read; a string from the template is ignored and the manuscript collection is used
  : @param $role the role to look up people for; empty renders nothing
  : at all - this must stay lazy, never compute every role's people
  : list up front
@@ -1983,12 +2114,12 @@ declare %templates:default("context", "collection($config:data-rootMS)") functio
 declare %templates:default("context", "collection($config:data-rootMS)") function app:persRoleResults(
 	$node as node(),
 	$model as map(*),
-	$context as xs:string*,
+	$context as item()*,
 	$role as xs:string*
 ) as element()* {
 	if (empty($role) or $role[1] = "") then (
 	) else
-		let $cont := app:eval-mss-context($context)
+		let $cont := app:caller-nodes($context)
 		let $r := $role[1]
 		let $attestations := $cont//t:persName[@role eq $r][@ref][not(starts-with(app:bare-id(string(@ref)), "PRS0000"))]
 		let $people :=
@@ -2047,6 +2178,7 @@ declare %templates:default("context", "collection($config:data-rootMS)") functio
  : for that role - computed only when this exact URL is requested,
  : the same genuine lazy loading as app:persRoleResults.
  :
+ : @param $context a node sequence to read; a string from the template is ignored and the manuscript collection is used
  : @param $role the role being looked up
  : @param $person the specific person's id; empty renders nothing
  : @return the per-record breakdown markup, or an empty sequence
@@ -2054,13 +2186,13 @@ declare %templates:default("context", "collection($config:data-rootMS)") functio
 declare %templates:default("context", "collection($config:data-rootMS)") function app:persRolePersonDetail(
 	$node as node(),
 	$model as map(*),
-	$context as xs:string*,
+	$context as item()*,
 	$role as xs:string*,
 	$person as xs:string*
 ) as element()* {
 	if (empty($role) or $role[1] = "" or empty($person) or $person[1] = "") then (
 	) else
-		let $cont := app:eval-mss-context($context)
+		let $cont := app:caller-nodes($context)
 		let $r := $role[1]
 		let $p := $person[1]
 		let $candidates := $cont//t:persName[@role eq $r][@ref][not(starts-with(app:bare-id(string(@ref)), "PRS0000"))]
@@ -2576,9 +2708,20 @@ declare function app:includeRoleForm($node as node(), $model as map(*), $role as
 };
 
 (:~
- : called by form*.html files used by advances search form as.html and filters.js IDS, TITLES, PERSNAMES, PLACENAMES, provide lists with guessing based on typing. the list must suggest a name but search for an ID
+ : Full-text clause for one element local name.
+ :
+ : A value that is not a plain local name is read as TEI, the whole document.
+ : The search text is placed inside a single-quoted literal.
+ :
+ : @param $element element local name, or TEI for the whole document
+ : @param $query the search text
+ : @return an XPath fragment
  :)
 declare function app:BuildSearchQuery($element as xs:string, $query as xs:string) {
+	let $safeElement := if (matches($element, "^[A-Za-z][A-Za-z0-9_-]*$")) then
+		$element
+	else
+		"TEI"
 	let $SearchOptions :=
 	"map {
   'default-operator': 'or',
@@ -2586,10 +2729,18 @@ declare function app:BuildSearchQuery($element as xs:string, $query as xs:string
   'leading-wildcard' :'no',
   'filter-rewrite': 'yes'
 }"
-	return if ($element = "TEI") then
-		concat("ft:query(., '", $query, "', ", $SearchOptions, ")")
+	return if ($safeElement = "TEI") then
+		concat("ft:query(., '", q:escape-single-quoted($query), "', ", $SearchOptions, ")")
 	else
-		concat("descendant::t:", $element, "[ft:query(., '", $query, "', ", $SearchOptions, ")]")
+		concat(
+			"descendant::t:",
+			$safeElement,
+			"[ft:query(., '",
+			q:escape-single-quoted($query),
+			"', ",
+			$SearchOptions,
+			")]"
+		)
 };
 
 (:~
@@ -2625,18 +2776,23 @@ declare %templates:wrap function app:sparqlRes($node as node(), $model as map(*)
 };
 
 (:~
- : produces a piece of xpath for the query if the input is a range
+ : Range predicate for one request parameter, or the empty sequence for a blank, invalid, or default range.
+ :
+ : @param $par request parameter name
+ : @param $path element step after descendant::t:
+ : @return the predicate, or the empty sequence when the parameter adds no filter
  :)
-declare function app:paramrange($par, $path as xs:string) {
+declare function app:paramrange($par, $path as xs:string) as xs:string? {
 	let $rangeparam := request:get-parameter($par, ())
-
-	let $from := substring-before($rangeparam, ",")
-	let $to := substring-after($rangeparam, ",")
-	return if ($rangeparam = "0,2000") then (
-	) else if ($rangeparam = "") then (
-	) else (
-		"[descendant::t:" || $path || "[. ge " || $from || " ][ .  le " || $to || "]]"
-	)
+	return if (not(q:is-valid-range($rangeparam)) or $rangeparam = "0,2000") then (
+	) else
+		q:range-predicate(
+			"descendant::t:" || $path,
+			".",
+			(),
+			substring-before($rangeparam, ","),
+			substring-after($rangeparam, ",")
+		)
 };
 
 (:~
@@ -2668,7 +2824,7 @@ declare %private function app:range-filter(
 	$default as xs:string
 ) as xs:string? {
 	let $range := request:get-parameter($param, ())
-	return if (empty($range) or $range = "" or $range = $default) then (
+	return if (empty($range) or $range = "" or $range = $default or not(q:is-valid-range($range))) then (
 	) else
 		let $min := substring-before($range, ",")
 		let $max := substring-after($range, ",")
@@ -2786,7 +2942,7 @@ function app:query(
 		let $min := substring-before($range, ",")
 		let $max := substring-after($range, ",")
 		return if ($range = "1," || q:max-folia()) then (
-		) else if (empty($range)) then (
+		) else if (empty($range) or not(q:is-valid-range($range))) then (
 		) else
 			(: [matches(.,'^\d+$')] guards against non-integer-formatted values, same as before. :)
 			q:range-predicate(
