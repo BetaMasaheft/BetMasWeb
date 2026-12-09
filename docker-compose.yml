@@ -25,27 +25,9 @@ services:
       CATALOG_BACKEND_VIEW_ITEM: catalog
     ports:
       - "8080:8080"
-    # Tighter timing than Docker's defaults (30s interval, 0s start_period) -
-    # nothing installs at this boot, everything is already baked in.
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "java",
-          "org.exist.start.Main",
-          "client",
-          "--no-gui",
-          "--user",
-          "guest",
-          "--password",
-          "guest",
-          "--xpath",
-          "system:get-version()",
-        ]
-      interval: 2s
-      timeout: 5s
-      start_period: 8s
-      retries: 3
+    # No HEALTHCHECK override. The image probes /exist/status with a small
+    # JVM. Compose can only replace a HEALTHCHECK wholesale, so a guest
+    # client block here would put that old probe back.
 
   # in-memory SPARQL store used by fuseki.xqm for the RDF/SPARQL-backed
   # pages (charts, DTS, etc). Not persisted - fine for testing, not for
