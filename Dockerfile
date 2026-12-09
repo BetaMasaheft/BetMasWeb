@@ -19,6 +19,7 @@ RUN ant -f /src/BetMas/db/apps/parser/build.xml
 
 WORKDIR /src/BetMasWeb
 COPY . .
+RUN javac --release 11 -d /tmp/health docker/HealthCheck.java
 RUN ant
 
 # ---- eXist, with everything installed ----
@@ -36,3 +37,9 @@ COPY --from=build-stage /src/BetMasWeb/build/*.xar /exist/autodeploy/03-BetMasWe
 # Autodeploys everything above and seeds the test admin account.
 # seed.xq (admin password) is a build secret, not baked into the image.
 RUN --mount=type=secret,id=seed,target=/run/secrets/seed.xq,required=true ["java", "org.exist.start.Main", "client", "--no-gui", "-l", "-u", "admin", "-P", "", "-F", "/run/secrets/seed.xq"]
+
+# Same probe as the published app image. A small heap, so the check does not
+# inherit the server JVM's MaxRAMPercentage.
+COPY --from=build-stage /tmp/health/HealthCheck.class /exist/health/HealthCheck.class
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD [ "java", "-Xms4m", "-Xmx16m", "-XX:+UseSerialGC", "-XX:-UseStringDeduplication", "-XX:TieredStopAtLevel=1", "-XX:ActiveProcessorCount=1", "-cp", "/exist/health", "HealthCheck", "http://127.0.0.1:8080/exist/status?c=instances" ]
