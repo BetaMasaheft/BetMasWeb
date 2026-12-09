@@ -815,12 +815,11 @@ declare %test:assertFalse function tsmssfilters:includeInstitutionsForm-visible-
  : err:XPTY0004 (`||` on a multi-item sequence).
  :)
 declare %test:assertTrue function tsmssfilters:target-mss-scopes-with-multiple-institutions() {
-	let $context :=
-	"<root xmlns='http://www.tei-c.org/ns/1.0'>
-			<TEI xml:id='MS1'><title>MS 1</title><repository ref='https://betamasaheft.eu/InsEMML' /></TEI>
-			<TEI xml:id='MS2'><title>MS 2</title><repository ref='https://betamasaheft.eu/InsBAV' /></TEI>
-			<TEI xml:id='MS3'><title>MS 3</title><repository ref='https://betamasaheft.eu/InsOther' /></TEI>
-		</root>"
+	let $context := <root xmlns="http://www.tei-c.org/ns/1.0">
+		<TEI xml:id="MS1"><title>MS 1</title><repository ref="https://betamasaheft.eu/InsEMML" /></TEI>
+		<TEI xml:id="MS2"><title>MS 2</title><repository ref="https://betamasaheft.eu/InsBAV" /></TEI>
+		<TEI xml:id="MS3"><title>MS 3</title><repository ref="https://betamasaheft.eu/InsOther" /></TEI>
+	</root>
 	let $node := <select data-template="app:target-mss" />
 	let $out := app:target-mss($node, tsmssfilters:model-for(map {}), $context, ("InsEMML", "InsBAV"), ())
 	return count($out//*:option) = 2
@@ -834,10 +833,9 @@ declare %test:assertTrue function tsmssfilters:target-mss-scopes-with-multiple-i
  : on every request.
  :)
 declare %test:assertTrue function tsmssfilters:target-mss-empty-without-target-ins() {
-	let $context :=
-	"<root xmlns='http://www.tei-c.org/ns/1.0'>
-			<TEI xml:id='MS1'><title>MS 1</title><repository ref='https://betamasaheft.eu/InsEMML' /></TEI>
-		</root>"
+	let $context := <root xmlns="http://www.tei-c.org/ns/1.0">
+		<TEI xml:id="MS1"><title>MS 1</title><repository ref="https://betamasaheft.eu/InsEMML" /></TEI>
+	</root>
 	let $node := <select data-template="app:target-mss" />
 	let $out := app:target-mss($node, tsmssfilters:model-for(map {}), $context, (), ())
 	return count($out//*:option) = 0
@@ -850,11 +848,10 @@ declare %test:assertTrue function tsmssfilters:target-mss-empty-without-target-i
  : `selected`.
  :)
 declare %test:assertTrue function tsmssfilters:target-mss-scopes-to-selected-manuscript-without-target-ins() {
-	let $context :=
-	"<root xmlns='http://www.tei-c.org/ns/1.0'>
-			<TEI xml:id='MS1'><title>MS 1</title><repository ref='https://betamasaheft.eu/InsEMML' /></TEI>
-			<TEI xml:id='MS2'><title>MS 2</title><repository ref='https://betamasaheft.eu/InsBAV' /></TEI>
-		</root>"
+	let $context := <root xmlns="http://www.tei-c.org/ns/1.0">
+		<TEI xml:id="MS1"><title>MS 1</title><repository ref="https://betamasaheft.eu/InsEMML" /></TEI>
+		<TEI xml:id="MS2"><title>MS 2</title><repository ref="https://betamasaheft.eu/InsBAV" /></TEI>
+	</root>
 	let $node := <select data-template="app:target-mss" />
 	let $out := app:target-mss($node, tsmssfilters:model-for(map {}), $context, (), "MS1")
 	return count($out//*:option) = 1

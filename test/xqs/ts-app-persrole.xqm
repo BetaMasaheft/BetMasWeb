@@ -19,7 +19,9 @@ import module namespace templates = "http://exist-db.org/xquery/html-templating"
 
 declare variable $tspersrole:col := "/db/apps/expanded/manuscripts/_persRoleTest";
 
-declare variable $tspersrole:context := "collection('" || $tspersrole:col || "')";
+declare function tspersrole:fixture() as document-node()* {
+	collection($tspersrole:col)
+};
 
 declare variable $tspersrole:role := "TESTrole77";
 
@@ -98,12 +100,12 @@ declare %test:assertTrue function tspersrole:persRole-lists-role-with-count() {
 	(: 4 attestations total: person1 twice, person2 once, the
 	   placeholder once - the option's count is total attestations,
 	   not distinct (non-placeholder) people. :)
-	let $select := app:persRole(<a />, tspersrole:model-for(map {}), $tspersrole:context)
+	let $select := app:persRole(<a />, tspersrole:model-for(map {}), tspersrole:fixture())
 	return exists($select//*:option[starts-with(@value, $tspersrole:role)][contains(., "4")])
 };
 
 declare %test:assertFalse function tspersrole:persRole-is-not-multiple() {
-	let $select := app:persRole(<a />, tspersrole:model-for(map {}), $tspersrole:context)
+	let $select := app:persRole(<a />, tspersrole:model-for(map {}), tspersrole:fixture())
 	return exists($select/@multiple)
 };
 
@@ -113,7 +115,7 @@ declare %test:assertFalse function tspersrole:persRole-is-not-multiple() {
  : zero-JS equivalent of restoring $("#persRole").val() on reload.
  :)
 declare %test:assertTrue function tspersrole:persRole-echoes-selected-value() {
-	let $select := app:persRole(<a />, tspersrole:model-for(map {"role": $tspersrole:role}), $tspersrole:context)
+	let $select := app:persRole(<a />, tspersrole:model-for(map {"role": $tspersrole:role}), tspersrole:fixture())
 	return exists($select//*:option[starts-with(@value, $tspersrole:role)][@selected])
 };
 
@@ -122,7 +124,7 @@ declare %test:assertTrue function tspersrole:persRole-echoes-selected-value() {
  : genuinely lazy, not eagerly compute every role's people list).
  :)
 declare %test:assertEmpty function tspersrole:persRoleResults-empty-without-role() {
-	app:persRoleResults(<a />, map {}, $tspersrole:context, ())
+	app:persRoleResults(<a />, map {}, tspersrole:fixture(), ())
 };
 
 (:~
@@ -131,7 +133,7 @@ declare %test:assertEmpty function tspersrole:persRoleResults-empty-without-role
  : forward (not a JS click handler).
  :)
 declare %test:assertEquals(2) function tspersrole:persRoleResults-lists-distinct-people() {
-	let $out := app:persRoleResults(<a />, map {}, $tspersrole:context, $tspersrole:role)
+	let $out := app:persRoleResults(<a />, map {}, tspersrole:fixture(), $tspersrole:role)
 	return count($out//*[@data-person])
 };
 
@@ -142,17 +144,17 @@ declare %test:assertEquals(2) function tspersrole:persRoleResults-lists-distinct
  : implementation excluded it explicitly; this must too.
  :)
 declare %test:assertEmpty function tspersrole:persRoleResults-excludes-placeholder-person() {
-	let $out := app:persRoleResults(<a />, map {}, $tspersrole:context, $tspersrole:role)
+	let $out := app:persRoleResults(<a />, map {}, tspersrole:fixture(), $tspersrole:role)
 	return $out//*[@data-person = $tspersrole:placeholder-person]
 };
 
 declare %test:assertTrue function tspersrole:persRoleResults-person-one-count-is-two() {
-	let $out := app:persRoleResults(<a />, map {}, $tspersrole:context, $tspersrole:role)
+	let $out := app:persRoleResults(<a />, map {}, tspersrole:fixture(), $tspersrole:role)
 	return $out//*[@data-person = $tspersrole:person1]//text()[contains(., "2")]
 };
 
 declare %test:assertTrue function tspersrole:persRoleResults-links-carry-role-and-person() {
-	let $out := app:persRoleResults(<a />, map {}, $tspersrole:context, $tspersrole:role)
+	let $out := app:persRoleResults(<a />, map {}, tspersrole:fixture(), $tspersrole:role)
 	return exists(
 		$out//*:a[contains(@href, "role=" || $tspersrole:role)][contains(@href, "person=" || $tspersrole:person1)]
 	)
@@ -164,7 +166,7 @@ declare %test:assertTrue function tspersrole:persRoleResults-links-carry-role-an
  : unstripped BMurl-prefixed @ref.
  :)
 declare %test:assertFalse function tspersrole:persRoleResults-header-link-is-not-double-prefixed() {
-	let $out := app:persRoleResults(<a />, map {}, $tspersrole:context, $tspersrole:role)
+	let $out := app:persRoleResults(<a />, map {}, tspersrole:fixture(), $tspersrole:role)
 	return exists($out//*:header/*:a[contains(@href, "/https://")])
 };
 
@@ -172,7 +174,7 @@ declare %test:assertFalse function tspersrole:persRoleResults-header-link-is-not
  : No person parameter - no per-record detail rendered.
  :)
 declare %test:assertEmpty function tspersrole:persRolePersonDetail-empty-without-person() {
-	app:persRolePersonDetail(<a />, map {}, $tspersrole:context, $tspersrole:role, ())
+	app:persRolePersonDetail(<a />, map {}, tspersrole:fixture(), $tspersrole:role, ())
 };
 
 (:~
@@ -180,7 +182,7 @@ declare %test:assertEmpty function tspersrole:persRolePersonDetail-empty-without
  : has one manuscript with person1 attested twice.
  :)
 declare %test:assertEquals(1) function tspersrole:persRolePersonDetail-lists-source-records() {
-	let $out := app:persRolePersonDetail(<a />, map {}, $tspersrole:context, $tspersrole:role, $tspersrole:person1)
+	let $out := app:persRolePersonDetail(<a />, map {}, tspersrole:fixture(), $tspersrole:role, $tspersrole:person1)
 	return count($out//*[@data-source])
 };
 
@@ -192,7 +194,7 @@ declare %test:assertEquals(0) function tspersrole:persRolePersonDetail-excludes-
 	let $out := app:persRolePersonDetail(
 		<a />,
 		map {},
-		$tspersrole:context,
+		tspersrole:fixture(),
 		$tspersrole:role,
 		$tspersrole:placeholder-person
 	)
@@ -228,9 +230,8 @@ declare %test:assertFalse function tspersrole:roleCheckbox-strips-data-template(
  : server-side equivalent of an AJAX include, so it has to). Map-keyed
  : rather than positional - see ts-app-msfilters.xqm's own
  : tsmssfilters:model-for for the same reasoning; this one's growing
- : the same way as more `#pFilter` facets get closed. "context"
- : always resolves to $tspersrole:context regardless of $params - the
- : fixture's own context, never something a caller needs to vary.
+ : the same way as more `#pFilter` facets get closed. The context
+ : parameter always resolves to the fixture documents, regardless of $params.
  :
  : @param $params a map of request-parameter-name to value
  :)
@@ -245,7 +246,7 @@ declare %private function tspersrole:model-for($params as map(*)) as map(*) {
 				$templates:CONFIG_PARAM_RESOLVER:
 					function ($var as xs:string) as item()* {
 						if ($var = "context") then
-							$tspersrole:context
+							tspersrole:fixture()
 						else
 							$params($var)
 					},

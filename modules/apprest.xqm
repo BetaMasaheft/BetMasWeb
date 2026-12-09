@@ -51,6 +51,16 @@ declare function apprest:trim($arg as xs:string?) as xs:string {
 	replace(replace($arg, "\s+$", ""), "^\s+", "")
 };
 
+(:~
+ : Doubles double-quote characters so $value can sit inside a double-quoted string literal.
+ :
+ : @param $value text placed between double quotes
+ : @return $value with each " replaced by ""
+ :)
+declare %private function apprest:escape-double-quoted($value as xs:string?) as xs:string {
+	replace($value, '"', '""')
+};
+
 declare function apprest:decidelink($link) {
 	if (contains($link, "http")) then
 		viewItem:entityHref($link)
@@ -1091,7 +1101,7 @@ declare %templates:default("start", 1) %templates:default("per-page", 20) functi
 	) else
 		apprest:ListQueryParam-rest($Psettlement, "t:settlement/@ref", "any", "range")
 
-	let $leaves := if (empty($Pfolia) or $Pfolia = "") then (
+	let $leaves := if (empty($Pfolia) or $Pfolia = "" or not(q:is-valid-range($Pfolia))) then (
 	) else (
 		let $min := substring-before($Pfolia, ",")
 		let $max := substring-after($Pfolia, ",")
@@ -1102,7 +1112,7 @@ declare %templates:default("start", 1) %templates:default("per-page", 20) functi
 			q:range-predicate("descendant::t:extent/t:measure[@unit='leaf'][not(@type)]", ".", (), $min, $max)
 	)
 	let $wL := q:computed-written-lines-filter($PwL)
-	let $quires := if (empty($Pqn) or $Pqn = "" or $Pqn = "1,100") then (
+	let $quires := if (empty($Pqn) or $Pqn = "" or $Pqn = "1,100" or not(q:is-valid-range($Pqn))) then (
 	) else (
 		let $min := substring-before($Pqn, ",")
 		let $max := substring-after($Pqn, ",")
@@ -1114,16 +1124,15 @@ declare %templates:default("start", 1) %templates:default("per-page", 20) functi
 			$max
 		)
 	)
-	let $quiresComp := if (empty($Pqcn) or $Pqcn = "" or $Pqcn = "1,40") then (
-	) else (
-		let $min := substring-before($Pqcn, ",")
-		let $max := substring-after($Pqcn, ",")
-		return "[descendant::t:dim[ancestor::t:collation][@unit eq 'leaf'][not(.='')][. ge " ||
-			$min ||
-			" ][.  le " ||
-			$max ||
-			"]]"
-	)
+	let $quiresComp := if (empty($Pqcn) or $Pqcn = "" or $Pqcn = "1,40" or not(q:is-valid-range($Pqcn))) then (
+	) else
+		q:range-predicate(
+			"descendant::t:dim[ancestor::t:collation][@unit eq 'leaf'][not(.='')]",
+			".",
+			(),
+			substring-before($Pqcn, ","),
+			substring-after($Pqcn, ",")
+		)
 
 	let $allMssFilters := concat(
 		$allnames,
@@ -1222,7 +1231,7 @@ declare %templates:default("start", 1) %templates:default("per-page", 20) functi
 		case "catalogue" return
 			(
 				'$apprest:collection-rootMS//t:listBibl[@type eq "catalogue"][descendant::t:ptr[@target eq "bm:' ||
-					$collection ||
+					apprest:escape-double-quoted($collection) ||
 					'"]]/ancestor::t:TEI' ||
 					$key ||
 					$languages ||
@@ -1232,7 +1241,7 @@ declare %templates:default("start", 1) %templates:default("per-page", 20) functi
 		case "repo" return
 			(
 				'$apprest:collection-rootMS//t:repository[@ref eq "' ||
-					$collection ||
+					apprest:escape-double-quoted($collection) ||
 					'" ]/ancestor::t:TEI' ||
 					$key ||
 					$languages ||
@@ -1265,6 +1274,15 @@ declare %templates:default("start", 1) %templates:default("per-page", 20) functi
 	(: let $test2 := console:log($context) :) return map {"hits": $hits, "collection": $collection, "query": $context}
 };
 
+(:~
+ : Predicate fragment for one list or search value. The list branch joins alternatives with or.
+ :
+ : @param $parameter values to match
+ : @param $context path step placed in the predicate
+ : @param $mode unused
+ : @param $function list, id, range, or search
+ : @return a bracketed predicate
+ :)
 declare function apprest:ListQueryParam-rest($parameter, $context, $mode, $function) {
 	let $keys := if ($parameter = "keyword") then (
 		for $k in $parameter
@@ -1287,18 +1305,18 @@ declare function apprest:ListQueryParam-rest($parameter, $context, $mode, $funct
 	return if ($function = "list") then
 		let $all :=
 			for $k in $keys
-			return "descendant::" || $context || " eq '" || $k || "'"
+			return "descendant::" || $context || " eq '" || q:escape-single-quoted($k) || "'"
 		return "[" || string-join($all, " or ") || "]"
 	else if ($function = "range") then
 		let $all :=
 			for $k in $keys
-			return "descendant::" || $context || "[. = '" || $k || "']"
+			return "descendant::" || $context || "[. = '" || q:escape-single-quoted($k) || "']"
 		return "[" || string-join($all, " or ") || "]"
 	else
 		(: search :)
 		let $limit :=
 			for $k in $parameter
-			return "descendant::" || $context || "[ft:query(.,'" || $k || "')] "
+			return "descendant::" || $context || "[ft:query(.,'" || q:escape-single-quoted($k) || "')] "
 		return "[" || string-join($limit, " or ") || "]"
 };
 
