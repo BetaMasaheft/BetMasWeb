@@ -3592,7 +3592,7 @@ declare %private function viewItem:orig($node as element(t:orig)) {
 declare %private function viewItem:add($node as element(t:add)) {
 	let $id := generate-id($node)
 	return if ($node/parent::t:rdg) then (
-		viewItem:TEI2HTML($node/ancestor::t:lem/node()[1]), "add. ", viewItem:TEI2HTML($node/node())
+		viewItem:TEI2HTML($node/preceding-sibling::t:lem/node()[1]), " add. ", viewItem:TEI2HTML($node/node())
 	) else if ($node/@place = "overstrike" and $node/preceding-sibling::t:del) then (
 		"{", viewItem:TEI2HTML($node/node()), "}"
 	) else if ($node/@hand and not($node/@place)) then (
@@ -3816,6 +3816,7 @@ declare %private function viewItem:rdg($node as element(t:rdg)) {
 	let $resp := $node/@resp
 	let $has-rdg-text := normalize-space(string-join($node//text())) != ""
 	let $has-lem-text := normalize-space(string-join($node/../t:lem//text())) != ""
+	let $cause := $node/@cause
 	return (
 		<b>
 			{
@@ -3830,7 +3831,11 @@ declare %private function viewItem:rdg($node as element(t:rdg)) {
 			" Cfr. " || string($node/@xml:lang)
 		) else (
 		),
-		if ($has-rdg-text) then (
+		if ($has-rdg-text) then 
+		 if ($cause = 'addition') then (
+		viewItem:TEI2HTML($node/preceding-sibling::t:lem/node()[1]), " add. ", viewItem:TEI2HTML($node/node())
+	)  else
+		(
 			" ", viewItem:TEI2HTML($node/node())
 		) else if ($has-lem-text) then
 			" om."
