@@ -3814,7 +3814,7 @@ declare %private function viewItem:lem($node as element(t:lem)) {
 
 declare %private function viewItem:rdg($node as element(t:rdg)) {
 	let $resp := $node/@resp
-	let $has-rdg-text := normalize-space(string-join($node//text())) != ""
+	let $has-rdg-text := exists($node/*) or normalize-space(string-join($node//text())) != ''
 	let $has-lem-text := normalize-space(string-join($node/../t:lem//text())) != ""
 	let $cause := $node/@cause
 	return (
