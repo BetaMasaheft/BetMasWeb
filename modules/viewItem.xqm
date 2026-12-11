@@ -3591,7 +3591,9 @@ declare %private function viewItem:orig($node as element(t:orig)) {
 
 declare %private function viewItem:add($node as element(t:add)) {
 	let $id := generate-id($node)
-	return if ($node/@place = "overstrike" and $node/preceding-sibling::t:del) then (
+	return if ($node/parent::t:rdg) then (
+		viewItem:TEI2HTML($node/ancestor::t:lem/node()[1]), "add. ", viewItem:TEI2HTML($node/node())
+	) else if ($node/@place = "overstrike" and $node/preceding-sibling::t:del) then (
 		"{", viewItem:TEI2HTML($node/node()), "}"
 	) else if ($node/@hand and not($node/@place)) then (
 		"/",
