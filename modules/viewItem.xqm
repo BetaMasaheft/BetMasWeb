@@ -3831,13 +3831,13 @@ declare %private function viewItem:rdg($node as element(t:rdg)) {
 			" Cfr. " || string($node/@xml:lang)
 		) else (
 		),
-		if ($has-rdg-text) then 
-		 if ($cause = 'addition') then (
-		viewItem:TEI2HTML($node/preceding-sibling::t:lem/node()[1]), " add. ", viewItem:TEI2HTML($node/node())
-	)  else
-		(
-			" ", viewItem:TEI2HTML($node/node())
-		) else if ($has-lem-text) then
+		if ($has-rdg-text) then
+			if ($cause = "addition") then (
+				viewItem:TEI2HTML($node/preceding-sibling::t:lem/node()[1]), " add. ", viewItem:TEI2HTML($node/node())
+			) else (
+				" ", viewItem:TEI2HTML($node/node())
+			)
+		else if ($has-lem-text) then
 			" om."
 		else (
 		)
